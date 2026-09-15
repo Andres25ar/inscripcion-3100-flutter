@@ -1,4 +1,4 @@
-import 'package:inscripcion_eet31k00/data/models/student/student_model.dart';
+import 'package:inscripcion_eet31k00/data/models/student/student_response_model.dart';
 
 class UserProfileModel {
   final int userId;
@@ -10,7 +10,7 @@ class UserProfileModel {
   final String? userPhone;
   final String? userAddress;
   final DateTime birthdate;
-  final List<StudentModel> studentInCharge;
+  final List<StudentResponseModel> studentInCharge;
   final String? role;
 
   UserProfileModel({
@@ -35,14 +35,12 @@ class UserProfileModel {
         cuil: json['cuil'] ?? '',
         firstName: json['firstName'] ?? '',
         lastName: json['lastName'] ?? '',
-        birthdate: json['birthdate'] != null
-          ? DateTime.tryParse(json['birthdate'].toString())
-          : null,
+        birthdate: DateTime.tryParse(json['birthdate']?.toString() ?? '') ?? DateTime.now(),
         studentInCharge: json['studentInCharge'] != null
-          ? List<StudentModel>.from(
-            json['studentInCharge'].map((x) => StudentModel.fromJson(x))
-          )
-          : [],
+            ? List<StudentResponseModel>.from(
+            json['studentInCharge'].map((x) => StudentResponseModel.fromJson(x))
+        )
+            : [],
         role: json['role'] ?? ''
     );
   }

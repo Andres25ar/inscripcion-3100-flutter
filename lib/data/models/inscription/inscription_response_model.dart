@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:inscripcion_eet31k00/data/models/course/course_response_model.dart';
-import 'package:inscripcion_eet31k00/data/models/student/student_model.dart';
+import 'package:inscripcion_eet31k00/data/models/student/student_response_model.dart';
 
 class InscriptionResponseModel {
   final int registrationId;
   final DateTime registrationDate;
-  final StudentModel student;
+  final StudentResponseModel student;
   final CourseResponseModel course;
   //quizas solo basta el id del estudiante y el del curso
   final String? institutionOfOrigin;
@@ -90,21 +90,35 @@ class InscriptionResponseModel {
         registrationDate: json['registrationDate'] != null
             ? DateTime.tryParse(json['registrationDate'].toString()) ?? DateTime.now()
             : DateTime.now(),
-        student: StudentModel.fromJson(json['student'] ?? {}),
+        student: StudentResponseModel.fromJson(json['student'] ?? {}),
         course: CourseResponseModel.fromJson(json['course'] ?? {}),
+        institutionOfOrigin: json['institutionOfOrigin'],
+        pendingSubjects: json['pendingSubjects'],
+        pendingDocumentation: json['pendingDocumentation'],
         photoAuthorization: json['photoAuthorization'] ?? false,
         tutorEmail: json['tutorEmail'] ?? '',
         dni: json['dni'] ?? 0,
         cuil: json['cuil'] ?? '',
         firstName: json['firstName'] ?? '',
         lastName: json['lastName'] ?? '',
+        tutorPhone: json['tutorPhone'],
+        tutorAddress: json['tutorAddress'],
+        ocupation: json['ocupation'],
+        relationship: json['relationship'],
+        studiesAchieved: json['studiesAchieved'],
         tutor2Birthdate: json['tutor2Birthdate'] != null
             ? DateTime.tryParse(json['tutor2Birthdate'].toString())
             : null,
         healthProblem: json['healthProblem'] ?? false,
+        healthDetails: json['healthDetails'],
         inclusionStudent: json['inclusionStudent'] ?? false,
+        inclusionDetails: json['inclusionDetails'],
+        inclusionCertificate: json['inclusionCertificate'],
         contactImpediment: json['contactImpediment'] ?? false,
+        contactImpedimentDetails: json['contactImpedimentDetails'],
         legalProceedings: json['legalProceedings'] ?? false,
+        legalDetails: json['legalDetails'],
+        legalCertificate: json['legalCertificate'],
         status: json['status'] ?? 'PENDING'
     );
   }

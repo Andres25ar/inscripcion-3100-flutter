@@ -4,6 +4,7 @@ class CourseResponseModel {
   final int studyYear;
   final int division;
   final bool advancedCycle;
+  final int maxCapacity;
   final String shift;
   final String? speciality; // Puede ser null si es ciclo básico
   final int availablePlaces;
@@ -15,6 +16,7 @@ class CourseResponseModel {
     required this.studyYear,
     required this.division,
     required this.advancedCycle,
+    required this.maxCapacity,
     required this.shift,
     this.speciality,
     required this.availablePlaces,
@@ -29,6 +31,7 @@ class CourseResponseModel {
       studyYear: json['studyYear'] ?? 0,
       division: json['division'] ?? 0,
       advancedCycle: json['advancedCycle'] ?? false,
+      maxCapacity: json['maxCapacity'] ?? 0,
       shift: json['shift'] ?? 'SIN TURNO',
       speciality: json['speciality'], // Este lo dejamos pasar como null si no viene
       availablePlaces: json['availablePlaces'] ?? 0,

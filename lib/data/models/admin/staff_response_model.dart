@@ -1,7 +1,7 @@
 class StaffResponseModel {
   final int userId;
   final int dni;
-  final String firtName;
+  final String firstName;
   final String lastName;
   final String email;
   final String numberPhone;
@@ -10,7 +10,7 @@ class StaffResponseModel {
   StaffResponseModel({
     required this.userId,
     required this.dni,
-    required this.firtName,
+    required this.firstName,
     required this.lastName,
     required this.email,
     required this.numberPhone,
@@ -21,7 +21,7 @@ class StaffResponseModel {
     return StaffResponseModel(
       userId: json['userId'] ?? 0,
       dni: json['dni'] ?? 0,
-      firtName: json['firstName'] ?? 'none',
+      firstName: json['firstName'] ?? 'none',
       lastName: json['lastName'] ?? 'none',
       email: json['email'] ?? 'none@none.com',
       numberPhone: json['numberPhone'] ?? '',
