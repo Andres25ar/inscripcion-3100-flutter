@@ -1,0 +1,47 @@
+Método	Endpoint	                Auth	JSON
+POST	/api/auth/register	        No      Ver abajo
+POST	/api/auth/verify-email	    No      {"user_id": "...", "code": "12345"}
+POST	/api/auth/resend-code	    No      {"email": "...", "type": "REGISTER"}
+POST	/api/auth/login	            No      {"email": "...", "password": "..."}
+POST	/api/auth/forgot-password	No      {"email": "..."}
+POST	/api/auth/reset-password	No      {"email": "...", "code": "12345", "password": "newpass", "password_confirmation": "newpass"}
+GET     /api/auth/me	            Sí      —
+POST	/api/auth/logout	        Sí      —
+PUT     /api/profile/tutor	        Sí      {"occupation": "...", "education_level": "UNIVERSITARIO"}
+POST    /api/role-request	        Sí      {"requested_role": "ADMINISTRATIVO", "reason": "..."}
+
+Flujos completos
+## Registro + verificación
+1. POST /register → crea usuario (TUTOR) con un JSON con los siguientes campos:
+POST http://localhost:8000/api/auth/register
+{
+    "dni": "...",
+    "cuil": "...",
+    "name": "...",
+    "lastname": "...",
+    "email": "...",
+    "password": "...",
+    "user_phone": "...",
+    "birthdate": "..."
+}
+2. Revisar correo → obtener código
+3. POST /verify-email → activar cuenta
+4. POST /login → obtener token
+
+
+## Recuperación de contraseña
+1. POST /forgot-password → envía código
+2. Revisar correo → obtener código
+3. POST /reset-password → cambiar contraseña
+4. POST /login con nueva contraseña
+
+
+## Completar perfil TUTOR
+1. POST /login → obtener token
+2. PUT /profile/tutor con token
+3. GET /api/auth/me → verificar
+
+
+## Solicitar cambio de rol
+1. POST /login → obtener token
+2. POST /role-request con token

@@ -1,0 +1,74 @@
+Método	Endpoint	                    Auth	Rol	                                    JSON
+GET	    /api/users/staff	            Sí      TUTOR, ADMINISTRATIVO, ADMINISTRADOR    —
+GET	    /api/users	                    Sí      ADMINISTRATIVO, ADMINISTRADOR           — (query params abajo)
+GET	    /api/users/{userId}	            Sí      ADMINISTRATIVO, ADMINISTRADOR           —
+PUT	    /api/users/{userId}/role	    Sí      ADMINISTRADOR                           {"newRole": "ADMINISTRATIVO"}
+DELETE	/api/users/{userId}	            Sí      ADMINISTRADOR                           —
+GET	    /api/auth/me	                Sí      Cualquier autenticado                   —
+
+Todas las rutas requieren el header:
+Authorization: Bearer <token>
+{userId} es el UUID del usuario.
+
+
+Flujos completos
+## Consultar el directorio de staff (roles altos)
+1. POST /api/auth/login → obtener token
+2. GET http://localhost:8000/api/users/staff?page=1&per_page=15
+   - Si el usuario es TUTOR, solo recibe: role, name, lastname.
+   - Si es ADMINISTRATIVO o ADMINISTRADOR, recibe los datos completos (id, role, name, lastname, email, dni, cuil, user_phone, occupation, education_level, birthdate en YYYY-MM-DD), sin campos de auditoría.
+
+
+## Listar y filtrar usuarios del padrón general
+1. POST /api/auth/login con cuenta ADMINISTRATIVO o ADMINISTRADOR → obtener token
+2. GET http://localhost:8000/api/users
+   - Excluye siempre al usuario que consulta y a los eliminados.
+   - Devuelve datos básicos: id, role, name, lastname, dni, cuil, email.
+3. Filtrar combinando parámetros opcionales:
+   GET http://localhost:8000/api/users?dni=30111222&cuil=20301112223&name=ana&lastname=perez&email=ana@example.com&page=1&per_page=15
+   - dni y cuil: coincidencia exacta, solo números (con puntos, espacios, "-" o "_" responde 422).
+   - name, lastname y email: coincidencia parcial, sin distinguir mayúsculas ni tildes.
+   - per_page: entre 1 y 100 (por defecto 15).
+
+
+## Ver el detalle de un usuario
+1. POST /api/auth/login con cuenta ADMINISTRATIVO o ADMINISTRADOR → obtener token
+2. GET http://localhost:8000/api/users/{userId}
+   - ADMINISTRATIVO recibe los datos completos sin auditoría.
+   - ADMINISTRADOR recibe además created_at, updated_at y email_verified_at en formato ISO 8601.
+   - Incluye también a los usuarios que aún no verificaron su correo.
+
+
+## Cambiar el rol de un usuario (exclusivo ADMINISTRADOR)
+1. El usuario objetivo debe existir, no estar eliminado y tener su email verificado (POST /api/auth/verify-email).
+2. POST /api/auth/login con cuenta ADMINISTRADOR → obtener token
+3. PUT http://localhost:8000/api/users/{userId}/role
+{
+    "newRole": "ADMINISTRATIVO"
+}
+   - Valores permitidos: "TUTOR", "ADMINISTRATIVO", "ADMINISTRADOR" (cualquier transición).
+   - Reglas:
+     * No se puede cambiar el propio rol (403).
+     * El nuevo rol debe ser distinto del actual (409).
+     * El usuario objetivo debe tener el email verificado (409).
+     * El sistema siempre conserva al menos un ADMINISTRADOR activo (409).
+   - El token previo del usuario modificado sigue siendo válido y sus permisos se evalúan con el nuevo rol.
+
+
+## Eliminar un usuario — baja lógica (exclusivo ADMINISTRADOR)
+1. POST /api/auth/login con cuenta ADMINISTRADOR → obtener token
+2. DELETE http://localhost:8000/api/users/{userId}
+   - Reglas:
+     * No se puede eliminar la propia cuenta (403).
+     * No se puede eliminar al último ADMINISTRADOR activo (409).
+   - Efectos:
+     * El usuario no puede volver a iniciar sesión y sus tokens previos quedan rechazados (401).
+     * Desaparece de los listados y su detalle responde 404.
+     * Sus alumnos e inscripciones se conservan, y su DNI/CUIL no pueden reutilizarse en un nuevo registro.
+
+
+## Consultar el perfil propio
+1. POST /api/auth/login → obtener token
+2. GET http://localhost:8000/api/auth/me
+   - Devuelve los datos del usuario autenticado con fechas en formato ISO (birthdate en YYYY-MM-DD y marcas de tiempo en ISO 8601).
+   - No existe el endpoint /api/users/me.

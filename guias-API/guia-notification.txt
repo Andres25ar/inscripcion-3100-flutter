@@ -1,0 +1,162 @@
+# Guía de Endpoints — Notificaciones (Notifications)
+
+Base URL: `http://localhost:8000/api`  
+Todas las rutas requieren `Authorization: Bearer <token>`.
+
+## Rutas
+
+| Método | Endpoint | Acceso | Descripción |
+|--------|----------|--------|-------------|
+| POST | `/api/notifications` | ADMINISTRATIVO, ADMINISTRADOR | Enviar una notificación individual, por curso o a todos los tutores. |
+| GET | `/api/notifications` | Cualquier destinatario verificado | Consultar la bandeja propia. |
+| PATCH | `/api/notifications/{notificationId}/read` | Destinatario verificado | Marcar una notificación propia como leída. |
+| GET | `/api/notifications/{notificationId}/attachment` | Destinatario verificado | Descargar el adjunto de una notificación propia. |
+
+`{notificationId}` es el UUID de la notificación. No existe un endpoint para borrar notificaciones.
+
+## Enviar una notificación
+
+```http
+POST /api/notifications
+```
+
+Campos requeridos:
+
+| Campo | Tipo | Requerido | Descripción |
+|-------|------|-----------|-------------|
+| `title` | string | Sí | Título de 1 a 80 caracteres; no puede estar vacío ni contener solo espacios. |
+| `content` | string | Sí | Texto de la notificación. No tiene límite máximo definido por la aplicación. |
+| `audience` | string | Sí | `individual`, `course` o `allTutors`. |
+| `recipientId` | UUID | Según modalidad | Obligatorio para `individual`; no debe enviarse para las otras modalidades. |
+| `courseId` | UUID | Según modalidad | Obligatorio para `course`; no debe enviarse para las otras modalidades. |
+| `attachment` | archivo | No | Un archivo PDF, JPG/JPEG, PNG o WEBP de hasta 5.000.000 bytes. |
+
+Sin archivo, enviar JSON (`Content-Type: application/json`). Con archivo, enviar `multipart/form-data` y los mismos campos de texto.
+
+### Envío individual
+
+`recipientId` puede identificar a un usuario verificado de cualquier rol.
+
+```json
+{
+  "title": "Reunión informativa",
+  "content": "La reunión será el viernes a las 18:00.",
+  "audience": "individual",
+  "recipientId": "01a16659-d4fc-73a1-9de8-4aa196a4d573"
+}
+```
+
+### Envío por curso
+
+Se incluye una sola vez a cada tutor verificado que tenga al menos un alumno a cargo con inscripción `APPROVED` en el curso durante el año lectivo vigente.
+
+```json
+{
+  "title": "Aviso del curso",
+  "content": "El curso tendrá una actividad especial.",
+  "audience": "course",
+  "courseId": "018f2a10-9cde-7123-b456-9876543210fe"
+}
+```
+
+### Envío a todos los tutores
+
+Solo reciben la notificación los usuarios verificados con rol `TUTOR`.
+
+```json
+{
+  "title": "Comunicado general",
+  "content": "El lunes no habrá clases.",
+  "audience": "allTutors"
+}
+```
+
+La audiencia queda fijada en el momento del envío. Las verificaciones o inscripciones posteriores no agregan destinatarios a una notificación ya enviada.
+
+### Respuesta exitosa
+
+Responde **201 Created**:
+
+```json
+{
+  "data": {
+    "id": "0192d8f0-1a2b-7c3d-8e4f-0123456789ab"
+  },
+  "message": "Notificación enviada correctamente.",
+  "errors": []
+}
+```
+
+## Consultar la bandeja
+
+```http
+GET /api/notifications
+```
+
+Devuelve únicamente las notificaciones entregadas al usuario autenticado, sin importar su rol. Cada elemento incluye:
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `id` | UUID | Identificador de la notificación. |
+| `title` | string | Título. |
+| `content` | string | Contenido de texto. |
+| `isRead` | boolean | Estado de lectura del destinatario. |
+| `readAt` | timestamp o null | Fecha y hora de lectura, si ya fue leída. |
+| `hasAttachment` | boolean | Indica si existe un adjunto. |
+| `attachmentUrl` | URL | Enlace protegido; solo se incluye cuando hay adjunto. |
+| `sentAt` | timestamp | Fecha y hora de envío en ISO 8601 con offset. |
+
+Ejemplo de respuesta:
+
+```json
+{
+  "data": [
+    {
+      "id": "0192d8f0-1a2b-7c3d-8e4f-0123456789ab",
+      "title": "Reunión informativa",
+      "content": "La reunión será el viernes a las 18:00.",
+      "isRead": false,
+      "readAt": null,
+      "hasAttachment": true,
+      "attachmentUrl": "http://localhost:8000/api/notifications/0192d8f0-1a2b-7c3d-8e4f-0123456789ab/attachment",
+      "sentAt": "2026-11-02T14:30:00+00:00"
+    }
+  ]
+}
+```
+
+## Marcar como leída
+
+```http
+PATCH /api/notifications/{notificationId}/read
+```
+
+No requiere cuerpo. Responde **200 OK** con el recurso de notificación actualizado (`isRead: true` y `readAt` en ISO 8601). Marcar una notificación ya leída conserva su estado y fecha de lectura. Una notificación ajena o inexistente responde **404**.
+
+## Descargar un adjunto
+
+```http
+GET /api/notifications/{notificationId}/attachment
+```
+
+Responde **200 OK** con el archivo descargable, no con JSON. El archivo se sirve desde almacenamiento privado únicamente si la notificación fue entregada al usuario verificado autenticado. Un archivo ausente, una notificación sin adjunto o una notificación ajena responde **404**.
+
+Los archivos se validan por contenido real, firma e integridad; no se confía únicamente en su nombre o extensión. El límite de tamaño es inclusivo: **5.000.000 bytes**.
+
+## Permisos y errores
+
+| Código | Escenario |
+|--------|-----------|
+| `401` | Token ausente, inválido o vencido. |
+| `403` | Un rol distinto de ADMINISTRATIVO/ADMINISTRADOR intenta enviar; un usuario no verificado intenta consultar, leer o descargar. |
+| `404` | Destinatario individual inexistente/no verificado o notificación/adjunto inexistente o ajeno. |
+| `422` | Campos inválidos, adjunto no permitido o envío por curso/masivo sin destinatarios elegibles. |
+
+Los errores de validación devuelven un objeto `errors` cuyas claves identifican los campos, por ejemplo `title`, `recipientId`, `courseId`, `attachment` o `recipients`. Los mensajes están en español.
+
+## Seguridad
+
+- El emisor debe ser ADMINISTRATIVO o ADMINISTRADOR.
+- La bandeja, el marcado de lectura y la descarga solo operan sobre entregas propias.
+- El contenido y los adjuntos no se exponen a otros usuarios; no se devuelve la ruta física del archivo.
+- Los destinatarios no pueden eliminar notificaciones.
