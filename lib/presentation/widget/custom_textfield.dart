@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class CustomTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -9,6 +10,8 @@ class CustomTextField extends StatelessWidget {
   final TextInputType keyboardType;
   final bool enabled;
   final Widget? suffixIcon;
+  final String? errorText;
+  final List<TextInputFormatter>? inputFormatters;
 
   const CustomTextField({
     super.key,
@@ -20,6 +23,8 @@ class CustomTextField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.enabled = true,
     this.suffixIcon,
+    this.errorText,
+    this.inputFormatters,
   });
 
   @override
@@ -30,10 +35,12 @@ class CustomTextField extends StatelessWidget {
       validator: validator,
       keyboardType: keyboardType,
       enabled: enabled,
+      inputFormatters: inputFormatters,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: icon != null ? Icon(icon) : null,
         suffixIcon: suffixIcon,
+        errorText: errorText,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
         ),
@@ -41,3 +48,4 @@ class CustomTextField extends StatelessWidget {
     );
   }
 }
+

@@ -1,42 +1,62 @@
 import 'package:flutter/material.dart';
-import '../models/student/student_response_model.dart';
+
+import '../../core/api/api_exception.dart';
 import '../models/student/student_request_model.dart';
+import '../models/student/student_response_model.dart';
+import '../models/student/update_student_request_model.dart';
 import '../services/student_service.dart';
 import 'auth_provider.dart';
 
 class StudentProvider extends ChangeNotifier {
-  final StudentService _studentService = StudentService();
+  final StudentService _studentService;
+
+  StudentProvider({StudentService? studentService})
+      : _studentService = studentService ?? StudentService();
 
   List<StudentResponseModel> _myStudents = [];
   bool isLoading = false;
   String? errorMessage;
+  Map<String, List<String>> fieldErrors = const {};
 
   List<StudentResponseModel> get myStudents => _myStudents;
 
+  void clearError() {
+    errorMessage = null;
+    fieldErrors = const {};
+    notifyListeners();
+  }
+
   Future<void> fetchMyStudents(AuthProvider auth) async {
-    if (auth.token == null) return;
+    final token = auth.token;
+    if (token == null) return;
 
     isLoading = true;
     errorMessage = null;
+    fieldErrors = const {};
     notifyListeners();
 
     try {
-      _myStudents = await _studentService.getMyStudents(auth.token!);
+      _myStudents = await _studentService.getMyStudents(token);
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+      fieldErrors = e.errors;
     } catch (e) {
       errorMessage = e.toString();
+      fieldErrors = const {};
     } finally {
       isLoading = false;
       notifyListeners();
     }
   }
 
-  Future<void> registerStudent({
+  Future<StudentResponseModel> registerStudent({
     required String token,
-    required int dni,
+    required String dni,
     required String cuil,
     required String firstName,
     required String lastName,
     required DateTime birthdate,
+    required String gender,
     required String birthplace,
     required String address,
     String? email,
@@ -44,6 +64,7 @@ class StudentProvider extends ChangeNotifier {
   }) async {
     isLoading = true;
     errorMessage = null;
+    fieldErrors = const {};
     notifyListeners();
 
     try {
@@ -53,6 +74,7 @@ class StudentProvider extends ChangeNotifier {
         firstName: firstName,
         lastName: lastName,
         birthdate: birthdate,
+        gender: gender,
         birthplace: birthplace,
         address: address,
         studentEmail: email,
@@ -65,52 +87,70 @@ class StudentProvider extends ChangeNotifier {
       );
 
       _myStudents.add(newStudent);
+      return newStudent;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+      fieldErrors = e.errors;
+      rethrow;
     } catch (e) {
-      throw Exception(e.toString());
+      errorMessage = e.toString();
+      fieldErrors = const {};
+      rethrow;
     } finally {
       isLoading = false;
       notifyListeners();
     }
   }
 
-  Future<void> updateStudent({
+  Future<StudentResponseModel> updateStudent({
     required String token,
-    required int studentId,
-    required int dni,
-    required String cuil,
+    required String studentId,
     required String firstName,
     required String lastName,
     required DateTime birthdate,
-    required String birthplace,
-    required String address,
+    required String gender,
+    String? birthplace,
+    String? address,
     String? email,
     String? phone,
   }) async {
     isLoading = true;
     errorMessage = null;
+    fieldErrors = const {};
     notifyListeners();
 
     try {
-      final requestModel = StudentRequestModel(
-        studentDni: dni,
-        studentCuil: cuil,
+      final requestModel = UpdateStudentRequestModel(
         firstName: firstName,
         lastName: lastName,
         birthdate: birthdate,
+        gender: gender,
         birthplace: birthplace,
         address: address,
         studentEmail: email,
         studentPhone: phone,
       );
 
-      await _studentService.updateStudent(
+      final updated = await _studentService.updateStudent(
         token: token,
-        studentId: studentId, // Lo pasamos directo al service
+        studentId: studentId,
         request: requestModel,
       );
 
+      final index = _myStudents.indexWhere((s) => s.studentId == studentId);
+      if (index != -1) {
+        _myStudents[index] = updated;
+      }
+
+      return updated;
+    } on ApiException catch (e) {
+      errorMessage = e.message;
+      fieldErrors = e.errors;
+      rethrow;
     } catch (e) {
-      throw Exception(e.toString());
+      errorMessage = e.toString();
+      fieldErrors = const {};
+      rethrow;
     } finally {
       isLoading = false;
       notifyListeners();

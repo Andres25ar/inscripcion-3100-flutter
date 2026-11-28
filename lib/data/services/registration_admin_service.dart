@@ -17,7 +17,7 @@ class RegistrationAdminService {
     return dataList.map((json) => InscriptionResponseModel.fromJson(json)).toList();
   }
 
-  Future<void> approveRegistration(String token, int registrationId) async {
+  Future<void> approveRegistration(String token, String registrationId) async {
     final apiClient = ApiClient(baseUrl: ApiConfig.host, token: token);
     final response = await apiClient.put('/registrations/$registrationId/approve', {});
 
@@ -26,7 +26,7 @@ class RegistrationAdminService {
     }
   }
 
-  Future<void> rejectRegistration(String token, int registrationId) async {
+  Future<void> rejectRegistration(String token, String registrationId) async {
     final apiClient = ApiClient(baseUrl: ApiConfig.host, token: token);
 
     final response = await apiClient.put('/registrations/$registrationId/reject', {});
@@ -36,7 +36,7 @@ class RegistrationAdminService {
     }
   }
 
-  Future<void> proposeReassignment(String token, int registrationId, int newCourseId) async {
+  Future<void> proposeReassignment(String token, String registrationId, String newCourseId) async {
     final apiClient = ApiClient(baseUrl: ApiConfig.host, token: token);
     final endpoint = '/registrations/$registrationId/propose-reassignment?newCourseId=$newCourseId';
     final response = await apiClient.put(endpoint, {});
@@ -46,7 +46,7 @@ class RegistrationAdminService {
     }
   }
 
-  Future<List<InscriptionResponseModel>> getRegistrationsByCourse(String token, int courseId) async {
+  Future<List<InscriptionResponseModel>> getRegistrationsByCourse(String token, String courseId) async {
     final apiClient = ApiClient(baseUrl: ApiConfig.host, token: token);
     final response = await apiClient.get('/registrations/course/$courseId');
 

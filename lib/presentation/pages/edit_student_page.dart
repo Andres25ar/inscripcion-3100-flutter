@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/theme/app_theme.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/services/toast_service.dart';
+import '../../core/validators/validator.dart';
 import '../../data/models/student/student_response_model.dart';
 import '../../data/providers/auth_provider.dart';
 import '../../data/providers/student_provider.dart';
-import '../../core/services/toast_service.dart';
-import '../../core/validators/validator.dart';
 import '../widget/custom_appbar.dart';
 import '../widget/custom_button.dart';
 import '../widget/custom_textfield.dart';
@@ -32,24 +34,30 @@ class _EditStudentPageState extends State<EditStudentPage> {
   late TextEditingController _birthplaceController;
   late TextEditingController _addressController;
 
+  String? _selectedGender;
+  static const List<String> _genderOptions = ['Masculino', 'Femenino', 'Otro'];
+
   @override
   void initState() {
     super.initState();
-    // Inicializamos los controladores con los datos del alumno seleccionado
     _nameController = TextEditingController(text: widget.student.firstName);
     _lastNameController = TextEditingController(text: widget.student.lastName);
-    _dniController = TextEditingController(text: widget.student.studentDni.toString());
+    _dniController = TextEditingController(text: widget.student.studentDni);
     _cuilController = TextEditingController(text: widget.student.studentCuil);
     _emailController = TextEditingController(text: widget.student.studentEmail ?? '');
     _phoneController = TextEditingController(text: widget.student.studentPhone ?? '');
 
-    // Formateamos la fecha (YYYY-MM-DD)
-    String formattedDate = "${widget.student.birthdate.year.toString()}-"
+    String formattedDate = "${widget.student.birthdate.year.toString().padLeft(4, '0')}-"
         "${widget.student.birthdate.month.toString().padLeft(2, '0')}-"
         "${widget.student.birthdate.day.toString().padLeft(2, '0')}";
     _birthdateController = TextEditingController(text: formattedDate);
 
-    _birthplaceController = TextEditingController(text: widget.student.birthplace);
+    _selectedGender = widget.student.gender;
+    if (_selectedGender != null && !_genderOptions.contains(_selectedGender)) {
+      _selectedGender = null;
+    }
+
+    _birthplaceController = TextEditingController(text: widget.student.birthplace ?? '');
     _addressController = TextEditingController(text: widget.student.address ?? '');
   }
 
@@ -67,7 +75,6 @@ class _EditStudentPageState extends State<EditStudentPage> {
     super.dispose();
   }
 
-  // Función para mostrar el calendario
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -78,7 +85,7 @@ class _EditStudentPageState extends State<EditStudentPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFF041E88),
+              primary: AppTheme.primaryColor,
               onPrimary: Colors.white,
               onSurface: Colors.black,
             ),
@@ -90,7 +97,7 @@ class _EditStudentPageState extends State<EditStudentPage> {
 
     if (picked != null) {
       setState(() {
-        String year = picked.year.toString();
+        String year = picked.year.toString().padLeft(4, '0');
         String month = picked.month.toString().padLeft(2, '0');
         String day = picked.day.toString().padLeft(2, '0');
         _birthdateController.text = "$year-$month-$day";
@@ -105,27 +112,33 @@ class _EditStudentPageState extends State<EditStudentPage> {
     final authProvider = context.read<AuthProvider>();
 
     try {
+      final cleanPhone = _phoneController.text.replaceAll('-', '').replaceAll(' ', '').replaceAll('+', '');
+      final finalPhone = cleanPhone.isEmpty ? null : cleanPhone;
+      final emailText = _emailController.text.trim();
+      final finalEmail = emailText.isEmpty ? null : emailText;
+      final birthplaceText = _birthplaceController.text.trim();
+      final addressText = _addressController.text.trim();
+
       await studentProvider.updateStudent(
         token: authProvider.token!,
         studentId: widget.student.studentId,
-        dni: int.parse(_dniController.text.trim()),
-        cuil: _cuilController.text.trim(),
         firstName: _nameController.text.trim(),
         lastName: _lastNameController.text.trim(),
         birthdate: DateTime.parse(_birthdateController.text.trim()),
-        birthplace: _birthplaceController.text.trim(),
-        address: _addressController.text.trim(),
-        email: _emailController.text.trim(),
-        phone: _phoneController.text.trim(),
+        gender: _selectedGender!,
+        birthplace: birthplaceText.isEmpty ? null : birthplaceText,
+        address: addressText.isEmpty ? null : addressText,
+        email: finalEmail,
+        phone: finalPhone,
       );
 
       if (!mounted) return;
 
       ToastService.success('Alumno actualizado correctamente');
-
-      // Actualizamos la lista de alumnos en segundo plano para reflejar los cambios
       studentProvider.fetchMyStudents(authProvider);
-      Navigator.pop(context); // Volvemos a la lista
+      Navigator.pop(context);
+    } on ApiException catch (e) {
+      ToastService.error(e.message);
     } catch (e) {
       ToastService.error(e.toString());
     }
@@ -174,25 +187,47 @@ class _EditStudentPageState extends State<EditStudentPage> {
                   Expanded(
                     child: CustomTextField(
                       controller: _dniController,
-                      label: 'DNI',
+                      label: 'DNI (Inmutable)',
                       icon: Icons.credit_card,
-                      keyboardType: TextInputType.number,
-                      validator: Validators.dni,
+                      enabled: false,
                     ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: CustomTextField(
                       controller: _cuilController,
-                      label: 'CUIL',
+                      label: 'CUIL (Inmutable)',
                       icon: Icons.credit_card,
-                      keyboardType: TextInputType.number,
-                      validator: Validators.cuil,
+                      enabled: false,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
+
+              // Selector de Género
+              DropdownButtonFormField<String>(
+                initialValue: _selectedGender,
+                decoration: InputDecoration(
+                  labelText: 'Género',
+                  prefixIcon: const Icon(Icons.wc, color: AppTheme.textMain),
+                  filled: true,
+                  fillColor: AppTheme.surfaceColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                items: _genderOptions.map((g) {
+                  return DropdownMenuItem<String>(
+                    value: g,
+                    child: Text(g),
+                  );
+                }).toList(),
+                onChanged: (val) => setState(() => _selectedGender = val),
+                validator: (val) => (val == null || val.isEmpty) ? 'Seleccione el género' : null,
+              ),
+              const SizedBox(height: 16),
+
               InkWell(
                 onTap: () => _selectDate(context),
                 child: IgnorePointer(
@@ -200,7 +235,7 @@ class _EditStudentPageState extends State<EditStudentPage> {
                     controller: _birthdateController,
                     label: 'Fecha de Nacimiento',
                     icon: Icons.calendar_today,
-                    validator: (val) => Validators.requiredField(val, 'fecha'),
+                    validator: Validators.fecha,
                   ),
                 ),
               ),
@@ -209,14 +244,12 @@ class _EditStudentPageState extends State<EditStudentPage> {
                 controller: _birthplaceController,
                 label: 'Lugar de Nacimiento (Ciudad, Prov)',
                 icon: Icons.location_city,
-                validator: (val) => Validators.requiredField(val, 'lugar de nacimiento'),
               ),
               const SizedBox(height: 16),
               CustomTextField(
                 controller: _addressController,
                 label: 'Domicilio y Barrio',
                 icon: Icons.home,
-                validator: (val) => Validators.requiredField(val, 'domicilio'),
               ),
               const SizedBox(height: 16),
 
@@ -233,7 +266,7 @@ class _EditStudentPageState extends State<EditStudentPage> {
                 label: 'Correo Electrónico del Alumno',
                 icon: Icons.email,
                 keyboardType: TextInputType.emailAddress,
-                validator: (val) => val!.isNotEmpty ? Validators.email(val) : null,
+                validator: (val) => (val != null && val.isNotEmpty) ? Validators.email(val) : null,
               ),
               const SizedBox(height: 16),
               CustomTextField(
@@ -241,6 +274,7 @@ class _EditStudentPageState extends State<EditStudentPage> {
                 label: 'Teléfono del Alumno',
                 icon: Icons.phone,
                 keyboardType: TextInputType.phone,
+                validator: Validators.telefono,
               ),
               const SizedBox(height: 30),
 

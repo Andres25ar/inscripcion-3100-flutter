@@ -1,5 +1,3 @@
-import 'package:http/http.dart';
-
 import '../../core/api/api_client.dart';
 import '../../core/api/api_config.dart';
 import '../models/course/course_response_model.dart';
@@ -9,19 +7,17 @@ class CourseService {
     required String token,
     required int year,
   }) async {
-    final apiClient = ApiClient(
-      baseUrl: ApiConfig.host,
-      token: token,
-    );
+    final apiClient = ApiClient(baseUrl: ApiConfig.host, token: token);
 
     final response = await apiClient.get('/courses/available?year=$year');
 
-    if (response['success'] == false) {
-      throw Exception(response['message']);
+    final rawData = response['data'];
+    if (rawData is List) {
+      return rawData
+          .whereType<Map<String, dynamic>>()
+          .map((json) => CourseResponseModel.fromJson(json))
+          .toList();
     }
-
-    final List<dynamic> dataList = response['data'] ?? [];
-
-    return dataList.map((json) => CourseResponseModel.fromJson(json)).toList();
+    return [];
   }
 }

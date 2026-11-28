@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/theme/app_theme.dart';
+import '../../../data/models/auth/role_resolver.dart';
 import '../../../data/providers/auth_provider.dart';
 import '../../widget/app_drawer.dart';
 import '../../widget/custom_appbar.dart';
@@ -17,7 +18,11 @@ class SecretaryHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().currentUser;
+    final authProvider = context.watch<AuthProvider>();
+    final user = authProvider.currentUser?.user;
+    final fullName = '${user?.name ?? ''} ${user?.lastname ?? ''}'.trim();
+    final displayName = fullName.isNotEmpty ? fullName : 'Personal';
+    final email = user?.email.trim() ?? '';
 
     return Scaffold(
       appBar: const CustomAppBar(title: 'Panel de Control'),
@@ -28,15 +33,71 @@ class SecretaryHomePage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Hola, ${user?.firstName ?? 'Secretario'}',
-              style: AppTheme.lightTheme.textTheme.headlineMedium,
+              'Hola, $displayName',
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
-            const SizedBox(height: 8),
-            const Text(
+            if (email.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                email,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+            const SizedBox(height: 16),
+            Card(
+              elevation: 0,
+              color: AppTheme.accentColor.withValues(alpha: 0.1),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppTheme.accentColor, width: 1.2),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: AppTheme.accentColor,
+                      size: 26,
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Funcionalidades limitadas en la app móvil',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.textMain,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Las funcionalidades para los roles Administrativo y '
+                            'Administrador en la aplicación móvil están limitadas. '
+                            'Es mejor acceder al panel web.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.35,
+                              color: AppTheme.textMain,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
               '¿Qué deseas gestionar hoy?',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 16),
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 16),
 
             Expanded(
               child: GridView.count(
@@ -75,7 +136,7 @@ class SecretaryHomePage extends StatelessWidget {
                     },
                   ),
                   // Mostrar solo si el rol incluye Administrador
-                  if (context.read<AuthProvider>().role == 'ADMINISTRADOR')
+                  if (authProvider.role == roleAdministrador)
                     DashboardCard(
                       title: 'Personal',
                       subtitle: 'Roles y docentes',

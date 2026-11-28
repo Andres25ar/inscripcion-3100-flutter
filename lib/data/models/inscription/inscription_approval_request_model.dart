@@ -1,5 +1,5 @@
 class InscriptionApprovalRequestModel {
-  final int inscriptionId;
+  final String inscriptionId;
   final bool isApproved;
   final String? pendingSubject;
   final String? pendingDocumentation;
@@ -10,11 +10,11 @@ class InscriptionApprovalRequestModel {
     required this.isApproved,
     this.pendingSubject,
     this.pendingDocumentation,
-    this.comment
+    this.comment,
   });
 
-  Map<String, dynamic> toJson(){
-    return{
+  Map<String, dynamic> toJson() {
+    return {
       'inscriptionId': inscriptionId,
       'isApproved': isApproved,
       'pendingSubject': pendingSubject,

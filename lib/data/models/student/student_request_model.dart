@@ -1,51 +1,42 @@
 class StudentRequestModel {
-  final int studentDni;
+  final String studentDni;
   final String studentCuil;
-  final String lastName;
   final String firstName;
+  final String lastName;
   final String? studentEmail;
   final String? studentPhone;
   final DateTime birthdate;
-  final String birthplace;
-  final String address;
+  final String gender;
+  final String? birthplace;
+  final String? address;
 
   StudentRequestModel({
     required this.studentDni,
     required this.studentCuil,
-    required this.lastName,
     required this.firstName,
+    required this.lastName,
     this.studentEmail,
     this.studentPhone,
     required this.birthdate,
-    required this.birthplace,
-    required this.address
+    required this.gender,
+    this.birthplace,
+    this.address,
   });
 
-  /*  REDUNDANTE
-  factory StudentRequestModel.fromJson(Map<String, dynamic> json) {
-    return StudentRequestModel(
-      studentDni: json['studentDni'],
-      studentCuil: json['studentCuil'],
-      lastName: json['lastName'],
-      firstName: json['firstName'],
-      studentEmail: json['studentEmail'],
-      studentPhone: json['studentPhone'],
-      birthdate: DateTime.parse(json['birthdate']),
-      birthplace: json['birthplace'],
-    );
-  }
-
-   */
-
   Map<String, dynamic> toJson() {
+    final year = birthdate.year.toString().padLeft(4, '0');
+    final month = birthdate.month.toString().padLeft(2, '0');
+    final day = birthdate.day.toString().padLeft(2, '0');
+
     return {
       'studentDni': studentDni,
       'studentCuil': studentCuil,
-      'lastName': lastName,
       'firstName': firstName,
+      'lastName': lastName,
       'studentEmail': studentEmail,
       'studentPhone': studentPhone,
-      'birthdate': birthdate.toIso8601String(),
+      'birthdate': '$year-$month-$day',
+      'gender': gender,
       'birthplace': birthplace,
       'address': address,
     };

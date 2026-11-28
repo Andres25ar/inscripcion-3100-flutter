@@ -1,13 +1,14 @@
 class StudentResponseModel {
-  final int studentId;
-  final int studentDni;
+  final String studentId;
+  final String studentDni;
   final String studentCuil;
   final String lastName;
   final String firstName;
   final String? studentEmail;
   final String? studentPhone;
   final DateTime birthdate;  // DateTime
-  final String birthplace;
+  final String gender;
+  final String? birthplace;
   final String? address;
 
   StudentResponseModel({
@@ -19,22 +20,26 @@ class StudentResponseModel {
     this.studentEmail,
     this.studentPhone,
     required this.birthdate,
-    required this.birthplace,
+    required this.gender,
+    this.birthplace,
     this.address,
   });
 
   factory StudentResponseModel.fromJson(Map<String, dynamic> json) {
     return StudentResponseModel(
-      studentId: json['studentId'],
-      studentDni: json['studentDni'],
-      studentCuil: json['studentCuil'],
-      lastName: json['lastName'],
-      firstName: json['firstName'],
-      studentEmail: json['studentEmail'],
-      studentPhone: json['studentPhone'],
-      birthdate: DateTime.tryParse(json['birthdate'] ?? '') ?? DateTime.now(),
-      birthplace: json['birthplace'],
-      address: json['address'],
+      studentId: json['id']?.toString() ?? json['studentId']?.toString() ?? '',
+      studentDni: json['studentDni']?.toString() ?? '',
+      studentCuil: json['studentCuil']?.toString() ?? '',
+      lastName: json['lastName']?.toString() ?? '',
+      firstName: json['firstName']?.toString() ?? '',
+      studentEmail: json['studentEmail']?.toString(),
+      studentPhone: json['studentPhone']?.toString(),
+      birthdate:
+          DateTime.tryParse(json['birthdate']?.toString() ?? '') ??
+          DateTime.now(),
+      gender: json['gender']?.toString() ?? '',
+      birthplace: json['birthplace']?.toString(),
+      address: json['address']?.toString(),
     );
   }
 

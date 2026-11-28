@@ -1,0 +1,93 @@
+================================================================================
+GUIA DE ESTRUCTURA Y ARQUITECTURA - EET N° 3100 (APP MOVIL)
+================================================================================
+
+1. PROPOSITO Y STACK
+--------------------
+Aplicacion movil en Flutter/Dart (paquete 'inscripcion_eet3100') para la
+gestion de inscripciones escolares de la Escuela de Educacion Tecnica N° 3100.
+Interactua con una API REST backend (Spring Boot en /api/v1).
+
+2. ARQUITECTURA UTILIZADA
+-------------------------
+Arquitectura por Capas (Layered Architecture) con separacion de responsabilidades:
+- Presentation (UI): Pantallas y widgets reutilizables.
+- Data: Modelos de dominio, servicios HTTP y gestores de estado.
+- Core: Clientes de red, configuraciones base, utilitarios y validadores.
+- Config: Definicion de temas globales y enrutamiento centralizado.
+
+Manejo de estado: Patron Provider con ChangeNotifier. Todos los providers se
+inyectan al inicio de la app via MultiProvider en 'lib/main.dart'.
+
+3. ESTRUCTURA DE DIRECTORIOS (lib/)
+-----------------------------------
+- lib/
+  ├── config/
+  │   ├── routes/    -> Definicion de rutas estaticas (app_routes.dart).
+  │   └── theme/     -> Colores, tipografia y estilos globales (app_theme.dart).
+  ├── core/
+  │   ├── api/       -> ApiClient (HTTP/Bearer token) y ApiConfig (URLs base).
+  │   ├── services/  -> ToastService (notificaciones rapidas al usuario).
+  │   └── validators/-> Validator (reglas para email, contrasenas, DNI, etc.).
+  ├── data/
+  │   ├── models/    -> Modelos de datos con serializacion manual fromJson/toJson
+  │   │                 (auth, student, course, inscription, user, admin, notif).
+  │   ├── services/  -> Llamadas HTTP a endpoints especificos por entidad.
+  │   └── providers/ -> Estado de la app (ChangeNotifier) consumido por la UI.
+  └── presentation/
+      ├── pages/     -> Pantallas completas (vistas de usuario y secretaria).
+      └── widget/    -> Componentes UI y secciones reutilizables.
+
+4. GESTORES DE ESTADO (PROVIDERS)
+---------------------------------
+- Generales / Tutor:
+  * AuthProvider, UserProvider, CourseProvider, StudentProvider, RegistrationProvider.
+- Secretaria / Administracion:
+  * RegistrationAdminProvider, CourseAdminProvider, UserAdminProvider, NotificationProvider.
+
+5. RUTAS CONFIGURADAS (lib/config/routes/app_routes.dart)
+---------------------------------------------------------
+Rutas nombradas en MaterialApp:
+- /welcome         -> WelcomeScreen (pantalla inicial)
+- /login           -> LoginPage (inicio de sesion)
+- /register        -> RegisterPage (creacion de cuenta tutor)
+- /tutor           -> TutorHomePage (dashboard principal tutor)
+- /profile         -> ProfilePage (perfil de usuario)
+- /students        -> StudentsPage (listado de alumnos asociados)
+- /student/add     -> AddStudentPage (alta de nuevo alumno)
+- /inscription/new -> NewInscriptionPage (inscripcion a curso/especialidad)
+- /inscriptions    -> MyInscriptionsPage (historial y estado de inscripciones)
+- /secretary       -> SecretaryHomePage (panel administrativo de secretaria)
+- /staff           -> StaffPage (administracion de personal/usuarios)
+- /notifications   -> NotificationsPage (centro de notificaciones)
+
+Vistas secundarias (navegadas directamente via Navigator.push con parametros):
+- EditStudentPage, ManageCoursesPage, CourseDetailsPage, PendingRegistrationsPage.
+
+6. VISTAS Y PANTALLAS (lib/presentation/pages/)
+-----------------------------------------------
+- Publicas / Autenticacion:
+  * welcome_page.dart, login_page.dart, register_page.dart.
+- Modulo Tutor:
+  * tutor_home_page.dart, student_page.dart, add_student_page.dart,
+    edit_student_page.dart, new_inscription_page.dart, my_inscriptions_page.dart,
+    profile_page.dart.
+- Modulo Secretaria y Administracion (subcarpeta secretary/):
+  * secretary_home_page.dart, staff_page.dart, notifications_page.dart,
+    manage_courses_page.dart, course_details_page.dart, pending_registrations_page.dart.
+
+7. WIDGETS REUTILIZABLES (lib/presentation/widget/)
+---------------------------------------------------
+- Globales y Layout:
+  * custom_appbar.dart    -> Barra superior con estilos y navegacion institucional.
+  * app_drawer.dart       -> Menu lateral contextual segun el rol del usuario.
+  * custom_button.dart    -> Botones primarios estilizados con indicador de carga.
+  * custom_textfield.dart -> Campos de texto con validacion y soporte de iconos.
+  * dashboar_card.dart    -> Tarjetas de acceso directo con iconografia.
+- Secciones de Negocio:
+  * dni_scanner_widget.dart        -> Escaner de codigo de barras PDF417 de DNI argentino.
+  * academic_selection_section.dart-> Selectores de ano lectivo, carrera y comision.
+  * health_details_section.dart    -> Formulario de ficha medica y antecedentes de salud.
+- Componentes de Secretaria (subcarpeta secretary/):
+  * academic_year_card.dart, course_card.dart, registration_card.dart.
+================================================================================

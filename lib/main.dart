@@ -46,7 +46,7 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'App Remoto',
         theme: AppTheme.lightTheme,
-        initialRoute: AppRoutes.welcome,
+        initialRoute: AppRoutes.splash,
         routes: AppRoutes.routes,
       ),
     );

@@ -37,12 +37,29 @@ class _DniScannerWidgetState extends State<DniScannerWidget> {
         }
       }
 
+      // Mapeo de género (sexo en DNI argentino: 'M' o 'F')
+      String? gender;
+      if (parts.length > 3) {
+        final rawSex = parts[3].trim().toUpperCase();
+        if (rawSex == 'M') {
+          gender = 'Masculino';
+        } else if (rawSex == 'F') {
+          gender = 'Femenino';
+        } else if (rawSex.isNotEmpty) {
+          gender = 'Otro';
+        }
+      }
+
       final Map<String, String> scannedData = {
         'lastName': parts[1],
         'firstName': parts[2],
         'dni': parts[4],
         'birthdate': formattedDate,
       };
+
+      if (gender != null) {
+        scannedData['gender'] = gender;
+      }
 
       // Cerramos el escáner y devolvemos los datos a la pantalla que lo llamó
       Navigator.pop(context, scannedData);

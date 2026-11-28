@@ -1,0 +1,194 @@
+# Guía de Endpoints — Cursos
+
+Base URL: `http://localhost:8000/api`
+Todas las rutas requieren `Authorization: Bearer <token>`.
+
+## Rutas
+
+| Método | Endpoint | Acceso | JSON |
+|--------|----------|--------|------|
+| GET | `/api/courses` | ADMINISTRATIVO, ADMINISTRADOR, TUTOR | — |
+| GET | `/api/courses/available?year=2026` | ADMINISTRATIVO, ADMINISTRADOR, TUTOR | — |
+| GET | `/api/courses/{course}` | ADMINISTRATIVO, ADMINISTRADOR, TUTOR | — |
+| GET | `/api/courses/{course}/report` | ADMINISTRATIVO, ADMINISTRADOR | — |
+| POST | `/api/courses/create` | ADMINISTRATIVO, ADMINISTRADOR | Ver abajo |
+| PUT/PATCH | `/api/courses/{course}` | ADMINISTRATIVO, ADMINISTRADOR | Ver abajo |
+| DELETE | `/api/courses/{course}` | ADMINISTRATIVO, ADMINISTRADOR | — |
+| POST | `/api/courses/{course}/clone` | ADMINISTRATIVO, ADMINISTRADOR | Ver abajo |
+| PATCH | `/api/courses/{course}/hide` | ADMINISTRATIVO, ADMINISTRADOR | — |
+| PATCH | `/api/courses/{course}/show` | ADMINISTRATIVO, ADMINISTRADOR | — |
+| POST | `/api/courses/clone/{oldYear}` | ADMINISTRATIVO, ADMINISTRADOR | — |
+
+`{course}` es el UUID del curso.
+
+## Curso (respuesta)
+
+```json
+{
+  "id": "01a16659-d4fc-73a1-9de8-4aa196a4d573",
+  "code": "2026-1-1-BAS-INF-M",
+  "year": 2026,
+  "studyYear": 1,
+  "division": "1",
+  "cycle": "basic",
+  "speciality": "informatics",
+  "shift": "morning",
+  "maxCapacity": 30,
+  "currentCapacity": 10,
+  "availablePlaces": 20,
+  "status": "active"
+}
+```
+
+- `studyYear`: 1–6 · `cycle`: `basic`|`superior` · `speciality`: `basic`|`informatics`|`electronics` · `shift`: `morning`|`afternoon`|`night` · `status`: `active`|`inactive`
+- `code` se genera automáticamente como `{year}-{studyYear}-{division}-{cycle}-{speciality}-{shift}`.
+- `availablePlaces = maxCapacity - currentCapacity`.
+
+## Detalle por endpoint
+
+### Crear curso
+
+```http
+POST /api/courses/create
+
+{
+  "year": 2026,
+  "studyYear": 1,
+  "division": "1",
+  "cycle": "basic",
+  "speciality": "informatics",
+  "shift": "morning",
+  "maxCapacity": 30
+}
+```
+
+- `year` >= año actual y `maxCapacity` > 0.
+- La combinación `[year, studyYear, division, cycle, shift, speciality]` debe ser única.
+- Se crea con `status = active` y `currentCapacity = 0`. Responde **201**.
+
+### Listar cursos (administrador)
+
+```http
+GET /api/courses?per_page=15&page=1
+```
+
+Paginado y ordenado por `studyYear`, `division` y `shift`.
+
+### Cursos disponibles (tutor)
+
+```http
+GET /api/courses/available?year=2026
+```
+
+- Solo `status = active` con `currentCapacity < maxCapacity`.
+- `year` es opcional (por defecto, año actual). No está paginado.
+- Agrega `availablePlaces` y `pendingRequests`.
+
+### Ver un curso
+
+```http
+GET /api/courses/{course}
+```
+
+Responde **200** con el curso o **404** si no existe.
+
+### Actualizar curso
+
+```http
+PATCH /api/courses/{course}
+
+{ "maxCapacity": 40, "shift": "afternoon" }
+```
+
+- Se envían solo los campos a modificar: `year`, `studyYear`, `division`, `cycle`, `speciality`, `shift`, `maxCapacity`, `status`.
+- `maxCapacity` no puede ser menor que `currentCapacity`.
+- `id`, `code` y `currentCapacity` no son modificables. Responde **200**.
+
+### Eliminar curso
+
+```http
+DELETE /api/courses/{course}
+```
+
+- Con `currentCapacity > 0` responde **422**: `{"error": "No puede eliminar un curso con inscripciones activas."}`
+- Sin inscripciones aplica soft delete y responde **204**.
+
+### Clonar un curso
+
+```http
+POST /api/courses/{course}/clone
+
+{ "year": 2027, "maxCapacity": 40 }
+```
+
+- Campos opcionales; los omitidos se copian del original.
+- El clon inicia con `currentCapacity = 0` y no copia inscripciones.
+- Hay que cambiar al menos un campo de la combinación única (normalmente `year`); si no, responde **422** por solapamiento.
+- Responde **201** con el nuevo curso.
+
+### Ocultar / mostrar curso
+
+```http
+PATCH /api/courses/{course}/hide
+PATCH /api/courses/{course}/show
+```
+
+- `hide` → `status = inactive`; `show` → `status = active`.
+- No se puede ocultar un curso con `currentCapacity > 0`. Responde **200**.
+
+### Clonar un año académico
+
+```http
+POST /api/courses/clone/{oldYear}
+```
+
+- Clona todos los cursos de `oldYear` al año actual, con `currentCapacity = 0` y sin inscripciones.
+- Omite los cursos cuya combinación ya existe en el año destino.
+- Responde **201**:
+
+```json
+{ "message": "Cursos clonados del año 2025 al año 2026", "cloned": 2, "courses": [] }
+```
+
+### Reporte de curso
+
+```http
+GET /api/courses/{course}/report
+```
+
+```json
+{
+  "header": {
+    "courseDivision": "1º 1",
+    "speciality": "informatics",
+    "year": 2026,
+    "shift": "morning",
+    "totalInscriptions": 1
+  },
+  "list": [
+    {
+      "orderNumber": 1,
+      "lastname": "García",
+      "firstname": "María",
+      "dni": "12345678",
+      "phone": "3871234567",
+      "email": "maria.garcia@example.com"
+    }
+  ]
+}
+```
+
+- Solo alumnos con inscripción activa, ordenados por `lastname` y luego `firstname` (ASC).
+- Solo formato JSON.
+
+## Códigos de estado
+
+| Código | Significado |
+|--------|-------------|
+| 200 | OK |
+| 201 | Creado |
+| 204 | Eliminado (sin cuerpo) |
+| 401 | Token ausente o inválido |
+| 403 | Rol sin permisos |
+| 404 | Curso no encontrado |
+| 422 | Validación o regla de negocio |

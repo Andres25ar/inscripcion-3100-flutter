@@ -26,7 +26,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   void initState() {
     super.initState();
     final token = context.read<AuthProvider>().token ?? '';
-    _registrationsFuture = _registrationService.getRegistrationsByCourse(token, widget.course.courseId);
+    _registrationsFuture = _registrationService.getRegistrationsByCourse(token, widget.course.id);
   }
 
   @override

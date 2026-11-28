@@ -130,7 +130,7 @@ class _PendingRegistrationsPageState extends State<PendingRegistrationsPage> {
     if (confirm == true && selectedCourse != null && mounted) {
       final auth = context.read<AuthProvider>();
       final success = await context.read<RegistrationAdminProvider>()
-          .proposeReassignment(auth, reg.registrationId, selectedCourse!.courseId);
+          .proposeReassignment(auth, reg.registrationId, selectedCourse!.id);
 
       if (success && mounted) {
         ToastService.info('Se ha enviado la propuesta de reasignación al tutor.');

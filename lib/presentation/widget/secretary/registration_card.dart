@@ -3,7 +3,7 @@ import '../../../config/theme/app_theme.dart';
 // import '../../../data/models/inscription/inscription_response_model.dart';
 
 class RegistrationCard extends StatelessWidget {
-  final int registrationId;
+  final String registrationId;
   final String studentFullName;
   final String studentDni;
   final String institutionOfOrigin;

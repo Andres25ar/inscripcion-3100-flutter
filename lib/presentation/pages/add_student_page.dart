@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/providers/auth_provider.dart';
-import '../../data/providers/student_provider.dart';
+import '../../config/theme/app_theme.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/formatters/cuil_formatter.dart';
 import '../../core/services/toast_service.dart';
 import '../../core/validators/validator.dart';
+import '../../data/providers/auth_provider.dart';
+import '../../data/providers/student_provider.dart';
 import '../widget/custom_appbar.dart';
 import '../widget/custom_button.dart';
 import '../widget/custom_textfield.dart';
@@ -20,7 +23,7 @@ class AddStudentPage extends StatefulWidget {
 class _AddStudentPageState extends State<AddStudentPage> {
   final _formKey = GlobalKey<FormState>();
 
-  // Controladores para los campos que exige el StudentRequestDTO
+  // Controladores para los campos que exige el StudentRequestModel
   final _nameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _dniController = TextEditingController();
@@ -30,6 +33,9 @@ class _AddStudentPageState extends State<AddStudentPage> {
   final _birthdateController = TextEditingController();
   final _birthplaceController = TextEditingController();
   final _addressController = TextEditingController();
+
+  String? _selectedGender;
+  static const List<String> _genderOptions = ['Masculino', 'Femenino', 'Otro'];
 
   @override
   void dispose() {
@@ -57,6 +63,11 @@ class _AddStudentPageState extends State<AddStudentPage> {
         _lastNameController.text = scannedData['lastName'] ?? '';
         _dniController.text = scannedData['dni'] ?? '';
         _birthdateController.text = scannedData['birthdate'] ?? '';
+
+        final scannedGender = scannedData['gender'];
+        if (scannedGender != null && _genderOptions.contains(scannedGender)) {
+          _selectedGender = scannedGender;
+        }
       });
       ToastService.success('DNI escaneado correctamente');
     }
@@ -66,14 +77,14 @@ class _AddStudentPageState extends State<AddStudentPage> {
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(2010), // Fecha inicial sugerida
-      firstDate: DateTime(1990),   // Rango mínimo
-      lastDate: DateTime.now(),    // No pueden nacer en el futuro
+      initialDate: DateTime(2010),
+      firstDate: DateTime(1990),
+      lastDate: DateTime.now(),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFF041E88), // Color institucional
+              primary: AppTheme.primaryColor,
               onPrimary: Colors.white,
               onSurface: Colors.black,
             ),
@@ -85,11 +96,10 @@ class _AddStudentPageState extends State<AddStudentPage> {
 
     if (picked != null) {
       setState(() {
-        // Formateamos la fecha a YYYY-MM-DD para que Spring Boot no falle
-        String year = picked.year.toString();
+        String year = picked.year.toString().padLeft(4, '0');
         String month = picked.month.toString().padLeft(2, '0');
         String day = picked.day.toString().padLeft(2, '0');
-        _birthdateController.text = "$year-$month-$day";
+        _birthdateController.text = '$year-$month-$day';
       });
     }
   }
@@ -101,31 +111,36 @@ class _AddStudentPageState extends State<AddStudentPage> {
     final authProvider = context.read<AuthProvider>();
 
     try {
-      // Usamos los datos guardados en la sesión del tutor
+      final cleanCuil = _cuilController.text.replaceAll('-', '').replaceAll(' ', '');
+      final cleanPhone = _phoneController.text.replaceAll('-', '').replaceAll(' ', '').replaceAll('+', '');
+
+      final finalPhone = cleanPhone.isEmpty ? null : cleanPhone;
+      final emailText = _emailController.text.trim();
+      final finalEmail = emailText.isEmpty ? null : emailText;
+      final birthplaceText = _birthplaceController.text.trim();
+      final addressText = _addressController.text.trim();
+
       await studentProvider.registerStudent(
         token: authProvider.token!,
-
-        dni: int.parse(_dniController.text.trim()),
-        cuil: _cuilController.text.trim(),
+        dni: _dniController.text.trim(),
+        cuil: cleanCuil,
         firstName: _nameController.text.trim(),
         lastName: _lastNameController.text.trim(),
-        //birthdate: _birthdateController.text.trim(),
         birthdate: DateTime.parse(_birthdateController.text.trim()),
-        birthplace: _birthplaceController.text.trim(),
-        address: _addressController.text.trim(),
-        email: _emailController.text.trim(),
-        phone: _phoneController.text.trim(),
+        gender: _selectedGender!,
+        birthplace: birthplaceText,
+        address: addressText,
+        email: finalEmail,
+        phone: finalPhone,
       );
 
       if (!mounted) return;
 
       ToastService.success('Alumno registrado correctamente');
-
-      // Actualizamos la lista de alumnos en segundo plano para que al volver ya aparezca
       studentProvider.fetchMyStudents(authProvider);
-
-      Navigator.pop(context); // Volvemos a la lista de "Mis Alumnos"
-
+      Navigator.pop(context);
+    } on ApiException catch (e) {
+      ToastService.error(e.message);
     } catch (e) {
       ToastService.error(e.toString());
     }
@@ -180,10 +195,9 @@ class _AddStudentPageState extends State<AddStudentPage> {
                       icon: Icons.credit_card,
                       keyboardType: TextInputType.number,
                       validator: Validators.dni,
-                      // Agregamos el botón del escáner
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.qr_code_scanner, color: Color(0xFF041E88)),
-                        onPressed: _scanDni, // Usa el mismo método de arriba
+                        icon: const Icon(Icons.qr_code_scanner, color: AppTheme.primaryColor),
+                        onPressed: _scanDni,
                       ),
                     ),
                   ),
@@ -195,21 +209,46 @@ class _AddStudentPageState extends State<AddStudentPage> {
                       icon: Icons.credit_card,
                       keyboardType: TextInputType.number,
                       validator: Validators.cuil,
+                      inputFormatters: [CuilInputFormatter()],
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
 
+              // Selector de Género
+              DropdownButtonFormField<String>(
+                key: ValueKey(_selectedGender),
+                initialValue: _selectedGender,
+                decoration: InputDecoration(
+                  labelText: 'Género',
+                  prefixIcon: const Icon(Icons.wc, color: AppTheme.textMain),
+                  filled: true,
+                  fillColor: AppTheme.surfaceColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                items: _genderOptions.map((g) {
+                  return DropdownMenuItem<String>(
+                    value: g,
+                    child: Text(g),
+                  );
+                }).toList(),
+                onChanged: (val) => setState(() => _selectedGender = val),
+                validator: (val) => (val == null || val.isEmpty) ? 'Seleccione el género' : null,
+              ),
+              const SizedBox(height: 16),
+
               // Campo de Fecha con Calendario
               InkWell(
                 onTap: () => _selectDate(context),
-                child: IgnorePointer( // Evita que el teclado se abra, forzando el calendario
+                child: IgnorePointer(
                   child: CustomTextField(
                     controller: _birthdateController,
                     label: 'Fecha de Nacimiento',
                     icon: Icons.calendar_today,
-                    validator: (val) => Validators.requiredField(val, 'fecha'),
+                    validator: Validators.fecha,
                   ),
                 ),
               ),
@@ -244,8 +283,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
                 label: 'Correo Electrónico del Alumno',
                 icon: Icons.email,
                 keyboardType: TextInputType.emailAddress,
-                // Al ser opcional, solo validamos formato si escribió algo
-                validator: (val) => val!.isNotEmpty ? Validators.email(val) : null,
+                validator: (val) => (val != null && val.isNotEmpty) ? Validators.email(val) : null,
               ),
               const SizedBox(height: 16),
 
@@ -254,6 +292,7 @@ class _AddStudentPageState extends State<AddStudentPage> {
                 label: 'Teléfono del Alumno',
                 icon: Icons.phone,
                 keyboardType: TextInputType.phone,
+                validator: Validators.telefono,
               ),
               const SizedBox(height: 30),
 

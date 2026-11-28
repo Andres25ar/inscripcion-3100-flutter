@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'api_exception.dart';
+
 class ApiClient {
 
   final String baseUrl;
@@ -21,7 +23,6 @@ class ApiClient {
 
 
     if (token != null) {
-      //  CAMBIO CRÍTICO: Spring Boot exige el prefijo "Bearer "
       headers['Authorization'] = 'Bearer $token';
     }
 
@@ -79,30 +80,36 @@ class ApiClient {
   Future<Map<String, dynamic>> multipartPut({
     required String endpoint,
     required Map<String, String> fields,
+    Map<String, String>? files,
     String? imagePath,
   }) async {
+    final uri = Uri.parse('$baseUrl$endpoint');
 
-    final uri = Uri.parse(
-      '$baseUrl$endpoint',
-    );
+    // Usar POST con _method=PUT para que PHP/Laravel procese archivos multipart en updates
+    final request = http.MultipartRequest('POST', uri);
 
+    if (token != null) {
+      request.headers.addAll({
+        'Authorization': 'Bearer $token',
+        'X-HTTP-Method-Override': 'PUT',
+      });
+    } else {
+      request.headers['X-HTTP-Method-Override'] = 'PUT';
+    }
 
+    final fieldsWithMethod = Map<String, String>.from(fields);
+    fieldsWithMethod['_method'] = 'PUT';
+    request.fields.addAll(fieldsWithMethod);
 
-    final request =
-    http.MultipartRequest(
-      'PUT',
-      uri,
-    );
-
-
-    request.headers.addAll({
-      'Authorization': token ?? '',
-    });
-
-    request.fields.addAll(fields);
+    if (files != null) {
+      for (final entry in files.entries) {
+        request.files.add(
+          await http.MultipartFile.fromPath(entry.key, entry.value),
+        );
+      }
+    }
 
     if (imagePath != null) {
-
       request.files.add(
         await http.MultipartFile.fromPath(
           'image',
@@ -111,13 +118,39 @@ class ApiClient {
       );
     }
 
-    final streamedResponse =
-    await request.send();
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
 
-    final response =
-    await http.Response.fromStream(
-      streamedResponse,
-    );
+    return _handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> multipartPost({
+    required String endpoint,
+    required Map<String, String> fields,
+    Map<String, String>? files,
+  }) async {
+    final uri = Uri.parse('$baseUrl$endpoint');
+
+    final request = http.MultipartRequest('POST', uri);
+
+    if (token != null) {
+      request.headers.addAll({
+        'Authorization': 'Bearer $token',
+      });
+    }
+
+    request.fields.addAll(fields);
+
+    if (files != null) {
+      for (final entry in files.entries) {
+        request.files.add(
+          await http.MultipartFile.fromPath(entry.key, entry.value),
+        );
+      }
+    }
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
 
     return _handleResponse(response);
   }
@@ -126,27 +159,45 @@ class ApiClient {
       http.Response response,
       ) {
 
-
-    print('STATUS: ${response.statusCode}');
-    print('BODY: ${response.body}');
-
-
-    final data = jsonDecode(response.body);
-
     if (response.statusCode >= 200 &&
         response.statusCode < 300) {
 
-      return {
-        'success': true,
-        'data': data,
-      };
+      // Tolerar respuestas vacías (204 No Content).
+      if (response.body.isEmpty) {
+        return {};
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return {};
     }
 
-    return {
-      'success': false,
-      'message':
-      data['message'] ??
-          'Error desconocido',
-    };
+    // Error: interpretar el contrato { data, message, errors }.
+    Map<String, dynamic> body = const {};
+    if (response.body.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          body = decoded;
+        }
+      } on FormatException {
+        // Cuerpo de error no JSON; se usa el mensaje genérico.
+      }
+    }
+
+    final message = (body['message'] as String?) ?? 'Error desconocido';
+    final errors = ApiException.parseErrors(body['errors']);
+
+    if (response.statusCode == 401) {
+      throw UnauthorizedException(message: message, errors: errors);
+    }
+
+    throw ApiException(
+      message: message,
+      errors: errors,
+      statusCode: response.statusCode,
+    );
   }
 }

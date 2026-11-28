@@ -1,25 +1,21 @@
+import 'user_model.dart';
+
 class AuthResponseModel {
   final String token;
-  final String email;
-  final String firstName;
-  final String lastName;
-  final List<String> roles;
+  final UserModel user;
 
   AuthResponseModel({
     required this.token,
-    required this.email,
-    required this.firstName,
-    required this.lastName,
-    required this.roles,
+    required this.user,
   });
 
   factory AuthResponseModel.fromJson(Map<String, dynamic> json) {
+    final data = (json['data'] as Map<String, dynamic>?) ?? const {};
     return AuthResponseModel(
-      token: json['token'] ?? '',
-      email: json['email'] ?? '',
-      firstName: json['firstName'] ?? '',
-      lastName: json['lastName'] ?? '',
-      roles: List<String>.from(json['roles'] ?? []),
+      token: (data['token'] as String?) ?? '',
+      user: UserModel.fromJson(
+        (data['user'] as Map<String, dynamic>?) ?? const {},
+      ),
     );
   }
 }

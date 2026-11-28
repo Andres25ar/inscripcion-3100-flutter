@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:inscripcion_eet31k00/data/models/course/course_response_model.dart';
 import 'package:inscripcion_eet31k00/data/models/student/student_response_model.dart';
 
 class InscriptionResponseModel {
-  final int registrationId;
+  final String registrationId;
   final DateTime registrationDate;
   final StudentResponseModel student;
   final CourseResponseModel course;
@@ -84,42 +83,74 @@ class InscriptionResponseModel {
     required this.status
   });
 
-  factory InscriptionResponseModel.fromJson(Map<String, dynamic> json){
+  static int _parseInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static DateTime _parseDate(dynamic value) {
+    if (value == null) return DateTime.now();
+    return DateTime.tryParse(value.toString()) ?? DateTime.now();
+  }
+
+  factory InscriptionResponseModel.fromJson(Map<String, dynamic> json) {
+    final studentJson = json['student'];
+    final courseJson = json['course'];
+
     return InscriptionResponseModel(
-        registrationId: json['registrationId'] ?? 0,
-        registrationDate: json['registrationDate'] != null
-            ? DateTime.tryParse(json['registrationDate'].toString()) ?? DateTime.now()
-            : DateTime.now(),
-        student: StudentResponseModel.fromJson(json['student'] ?? {}),
-        course: CourseResponseModel.fromJson(json['course'] ?? {}),
-        institutionOfOrigin: json['institutionOfOrigin'],
-        pendingSubjects: json['pendingSubjects'],
-        pendingDocumentation: json['pendingDocumentation'],
-        photoAuthorization: json['photoAuthorization'] ?? false,
-        tutorEmail: json['tutorEmail'] ?? '',
-        dni: json['dni'] ?? 0,
-        cuil: json['cuil'] ?? '',
-        firstName: json['firstName'] ?? '',
-        lastName: json['lastName'] ?? '',
-        tutorPhone: json['tutorPhone'],
-        tutorAddress: json['tutorAddress'],
-        ocupation: json['ocupation'],
-        relationship: json['relationship'],
-        studiesAchieved: json['studiesAchieved'],
-        tutor2Birthdate: json['tutor2Birthdate'] != null
-            ? DateTime.tryParse(json['tutor2Birthdate'].toString())
-            : null,
-        healthProblem: json['healthProblem'] ?? false,
-        healthDetails: json['healthDetails'],
-        inclusionStudent: json['inclusionStudent'] ?? false,
-        inclusionDetails: json['inclusionDetails'],
-        inclusionCertificate: json['inclusionCertificate'],
-        contactImpediment: json['contactImpediment'] ?? false,
-        contactImpedimentDetails: json['contactImpedimentDetails'],
-        legalProceedings: json['legalProceedings'] ?? false,
-        legalDetails: json['legalDetails'],
-        legalCertificate: json['legalCertificate'],
-        status: json['status'] ?? 'PENDING'
+      registrationId:
+          (json['id'] ?? json['registrationId'])?.toString() ?? '',
+      registrationDate: _parseDate(
+        json['created_at'] ??
+            json['createdAt'] ??
+            json['registrationDate'] ??
+            json['updated_at'],
+      ),
+      student: StudentResponseModel.fromJson(
+        studentJson is Map<String, dynamic>
+            ? studentJson
+            : studentJson is Map
+                ? Map<String, dynamic>.from(studentJson)
+                : const {},
+      ),
+      course: CourseResponseModel.fromJson(
+        courseJson is Map<String, dynamic>
+            ? courseJson
+            : courseJson is Map
+                ? Map<String, dynamic>.from(courseJson)
+                : const {},
+      ),
+      institutionOfOrigin: json['institutionOfOrigin']?.toString(),
+      pendingSubjects: json['pendingSubjects']?.toString(),
+      pendingDocumentation:
+          (json['pendingDocumentation'] ?? json['missingDocumentation'])
+              ?.toString(),
+      photoAuthorization: json['photoAuthorization'] == true,
+      tutorEmail: json['tutorEmail']?.toString() ?? '',
+      dni: _parseInt(json['dni']),
+      cuil: json['cuil']?.toString() ?? '',
+      firstName: json['firstName']?.toString() ?? '',
+      lastName: json['lastName']?.toString() ?? '',
+      tutorPhone: json['tutorPhone']?.toString(),
+      tutorAddress: json['tutorAddress']?.toString(),
+      ocupation: json['ocupation']?.toString(),
+      relationship: json['relationship']?.toString(),
+      studiesAchieved: json['studiesAchieved']?.toString(),
+      tutor2Birthdate: json['tutor2Birthdate'] != null
+          ? DateTime.tryParse(json['tutor2Birthdate'].toString())
+          : null,
+      healthProblem: json['healthProblem'] == true,
+      healthDetails: json['healthDetails']?.toString(),
+      inclusionStudent: json['inclusionStudent'] == true,
+      inclusionDetails: json['inclusionDetails']?.toString(),
+      inclusionCertificate: json['inclusionCertificate']?.toString(),
+      contactImpediment: json['contactImpediment'] == true,
+      contactImpedimentDetails: json['contactImpedimentDetails']?.toString(),
+      legalProceedings: json['legalProceedings'] == true,
+      legalDetails: json['legalDetails']?.toString(),
+      legalCertificate: json['legalCertificate']?.toString(),
+      status: json['status']?.toString() ?? 'PENDING',
     );
   }
 }

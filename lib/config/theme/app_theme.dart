@@ -7,6 +7,7 @@ class AppTheme {
   static const Color backgroundColor = Color(0xFFF8F9FA); // Gris muy claro (descansa la vista)
   static const Color surfaceColor = Colors.white;
   static const Color textMain = Color(0xFF2C3E50);       // Azul oscuro para textos principales
+  static const Color linkColor = Color(0xFF1565C0);      // Azul para enlaces
 
   static ThemeData get lightTheme {
     return ThemeData(

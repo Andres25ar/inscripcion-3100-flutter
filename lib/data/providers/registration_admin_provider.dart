@@ -29,7 +29,7 @@ class RegistrationAdminProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> approveRegistration(AuthProvider auth, int registrationId) async {
+  Future<bool> approveRegistration(AuthProvider auth, String registrationId) async {
     if (auth.token == null) return false;
 
     isLoading = true;
@@ -53,7 +53,7 @@ class RegistrationAdminProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> rejectRegistration(AuthProvider auth, int registrationId) async {
+  Future<bool> rejectRegistration(AuthProvider auth, String registrationId) async {
     if (auth.token == null) return false;
 
     isLoading = true;
@@ -75,7 +75,7 @@ class RegistrationAdminProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> proposeReassignment(AuthProvider auth, int registrationId, int newCourseId) async {
+  Future<bool> proposeReassignment(AuthProvider auth, String registrationId, String newCourseId) async {
     if (auth.token == null) return false;
 
     isLoading = true;

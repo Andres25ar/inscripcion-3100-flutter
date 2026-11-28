@@ -1,0 +1,184 @@
+# Guía de Endpoints — Alumnos
+
+Base URL: `http://localhost:8000/api`
+Todas las rutas requieren `Authorization: Bearer <token>`.
+
+## Rutas
+
+| Método | Endpoint | Acceso | Descripción |
+|--------|----------|--------|-------------|
+| POST | `/api/students` | TUTOR | Registrar un alumno propio |
+| GET | `/api/students/me` | TUTOR | Listar los alumnos propios |
+| PUT | `/api/students/{student}` | TUTOR propietario | Actualizar un alumno propio |
+| GET | `/api/students` | ADMINISTRATIVO, ADMINISTRADOR | Listar y filtrar alumnos (paginado) |
+| GET | `/api/students/{student}` | ADMINISTRATIVO, ADMINISTRADOR | Ver el detalle de un alumno |
+| GET | `/api/students/{student}/tutor` | ADMINISTRATIVO, ADMINISTRADOR | Ver el tutor que registró al alumno |
+
+`{student}` es el UUID del alumno.
+ADMINISTRATIVO y ADMINISTRADOR son roles de solo lectura: no pueden crear ni editar alumnos.
+
+## Alumno (respuesta)
+
+```json
+{
+  "data": {
+    "id": "01a16659-d4fc-73a1-9de8-4aa196a4d573",
+    "studentDni": "50123456",
+    "studentCuil": "20501234567",
+    "firstName": "Lucas",
+    "lastName": "Perez",
+    "studentEmail": "lucas@example.com",
+    "studentPhone": "3874112233",
+    "birthdate": "2010-08-20",
+    "gender": "Masculino",
+    "birthplace": "Salta Capital",
+    "address": "Av. San Martin 123",
+    "created_at": "2026-10-24T18:50:01+00:00",
+    "updated_at": "2026-10-24T18:50:01+00:00"
+  }
+}
+```
+
+- `birthdate` se acepta y se devuelve como `YYYY-MM-DD`.
+- `gender` admite `Masculino`, `Femenino` u `Otro`.
+
+## Detalle por endpoint
+
+### Registrar alumno
+
+```http
+POST /api/students
+
+{
+  "studentDni": "50123456",
+  "studentCuil": "20501234567",
+  "firstName": "Lucas",
+  "lastName": "Perez",
+  "studentEmail": "lucas@example.com",
+  "studentPhone": "3874112233",
+  "birthdate": "2010-08-20",
+  "gender": "Masculino",
+  "birthplace": "Salta Capital",
+  "address": "Av. San Martin 123"
+}
+```
+
+- Obligatorios: `studentDni`, `studentCuil`, `firstName`, `lastName`, `birthdate`, `gender`.
+- Opcionales: `studentEmail`, `studentPhone`, `birthplace`, `address`.
+- Enviar `studentDni`, `studentCuil` y `studentPhone` como texto entre comillas.
+- `studentDni`: 7 u 8 dígitos. `studentCuil`: 11 dígitos.
+- `studentPhone`: solo números. `birthdate`: no puede ser futura.
+- DNI, CUIL y email deben ser únicos en todo el sistema.
+- El alumno queda asignado al tutor autenticado. Responde **201** con el alumno creado.
+
+### Listar mis alumnos
+
+```http
+GET /api/students/me
+```
+
+- Devuelve únicamente los alumnos del tutor autenticado.
+- Ordenados por apellido y luego por nombre.
+- Sin alumnos responde **200** con `"data": []`.
+- No está paginado.
+
+### Actualizar alumno propio
+
+```http
+PUT /api/students/{student}
+
+{
+  "firstName": "Lucas Andres",
+  "studentPhone": "3874000000"
+}
+```
+
+- Se envían solo los campos a modificar: `firstName`, `lastName`, `studentEmail`, `studentPhone`, `birthdate`, `gender`, `birthplace`, `address`.
+- Los campos omitidos conservan su valor actual; un body vacío responde **200** sin cambios.
+- `studentDni` y `studentCuil` no son modificables; si se envían, responde **422**.
+- Un tutor solo puede editar sus propios alumnos; un alumno ajeno responde **404**.
+- Responde **200** con el alumno actualizado.
+
+### Listar alumnos (roles altos)
+
+```http
+GET /api/students?per_page=15&page=1&studentDni=50123456&firstName=lucas
+```
+
+Filtros disponibles:
+
+| Parámetro | Tipo de búsqueda |
+|-----------|------------------|
+| `studentDni` | Exacta |
+| `studentCuil` | Exacta |
+| `firstName` | Parcial, sin distinguir mayúsculas |
+| `lastName` | Parcial, sin distinguir mayúsculas |
+
+- Los filtros se pueden combinar.
+- `per_page` admite de 1 a 100; por defecto, 15.
+- Ordenado por apellido y luego por nombre.
+- Incluye `data`, `links` y `meta` de paginación.
+
+### Ver detalle de un alumno
+
+```http
+GET /api/students/{student}
+```
+
+- Disponible solo para ADMINISTRATIVO y ADMINISTRADOR.
+- Responde **200** con el alumno o **404** si no existe.
+
+### Ver el tutor responsable
+
+```http
+GET /api/students/{student}/tutor
+
+{
+  "data": {
+    "name": "Andres",
+    "lastname": "Perez",
+    "email": "andres@example.com",
+    "user_phone": "3875123159"
+  }
+}
+```
+
+- Devuelve únicamente los datos de contacto del tutor que registró al alumno.
+- Responde **404** si el alumno no existe.
+
+## Códigos de estado
+
+| Código | Significado |
+|--------|-------------|
+| 200 | OK |
+| 201 | Alumno creado |
+| 401 | Token ausente o inválido |
+| 403 | Rol sin permisos para la ruta |
+| 404 | Alumno inexistente o perteneciente a otro tutor |
+| 422 | Datos inválidos o duplicados |
+
+## Archivos creados
+
+| Archivo | Justificación |
+|---------|---------------|
+| `app/Enums/Gender.php` | Define los únicos valores válidos de género y permite tiparlos en el modelo. |
+| `database/migrations/2026_10_24_185001_create_students_table.php` | Crea la tabla de alumnos con columnas para datos cifrados, hashes de búsqueda, auditoría, soft deletes e índices. |
+| `app/Models/Student.php` | Representa al alumno: cifra los datos sensibles, calcula hashes, normaliza valores y define la relación con el tutor. |
+| `database/factories/StudentFactory.php` | Genera alumnos de ejemplo con datos válidos y únicos para desarrollo. |
+| `app/Http/Requests/StoreStudentRequest.php` | Valida el alta, aplica formatos y controla la unicidad global de DNI, CUIL y email. |
+| `app/Http/Requests/UpdateStudentRequest.php` | Valida la edición parcial, impide cambiar DNI/CUIL y verifica el email único excluyendo al alumno actual. |
+| `app/Http/Requests/IndexStudentRequest.php` | Valida los filtros del listado administrativo y el tamaño de página. |
+| `app/Services/StudentService.php` | Concentra la lógica: alta, pertenencia al tutor, actualización, filtros, paginación y búsqueda del tutor. |
+| `app/Http/Resources/StudentResource.php` | Define el contrato JSON del alumno y evita exponer hashes o columnas internas. |
+| `app/Http/Resources/StudentTutorResource.php` | Expone solo nombre, apellido, email y teléfono del tutor responsable. |
+| `app/Http/Controllers/StudentController.php` | Recibe las peticiones y delega en el servicio; no contiene lógica de negocio. |
+
+`routes/api.php` se modificó para registrar las seis rutas con los middlewares `auth.jwt` y `role:` correspondientes.
+
+## Notas técnicas
+
+- DNI, CUIL, email, teléfono y domicilio se almacenan cifrados.
+- Para unicidad y filtros exactos se usan hashes HMAC-SHA256; nunca se devuelven en el JSON.
+- Los hashes permiten buscar DNI/CUIL aunque el valor real esté cifrado.
+- La pertenencia al tutor se valida en el servicio y responde **404** para no revelar la existencia de alumnos ajenos.
+- No hay borrado ni transferencia de alumnos en esta versión.

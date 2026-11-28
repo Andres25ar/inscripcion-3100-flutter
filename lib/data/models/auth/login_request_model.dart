@@ -1,26 +1,22 @@
 class LoginRequestModel {
-  final String emailOrCuil;
+  final String email;
   final String password;
 
   LoginRequestModel({
-    required this.emailOrCuil,
+    required this.email,
     required this.password,
   });
 
-
-
-  // Para convertir desde JSON (cuando recibalos  datos)
   factory LoginRequestModel.fromJson(Map<String, dynamic> json) {
     return LoginRequestModel(
-      emailOrCuil: json['emailOrCuil'],
-      password: json['password'],
+      email: json['email']?.toString() ?? '',
+      password: json['password']?.toString() ?? '',
     );
   }
 
-  // Para convertir a JSON (cuando enviás datos al backend)
   Map<String, dynamic> toJson() {
     return {
-      'emailOrCuil': emailOrCuil,
+      'email': email,
       'password': password,
     };
   }

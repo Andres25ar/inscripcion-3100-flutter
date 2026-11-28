@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-// Cambiamos el import al modelo correcto
+
 import '../../../data/models/student/student_response_model.dart';
 import '../../../data/models/course/course_response_model.dart';
 
@@ -31,21 +31,36 @@ class AcademicSelectionSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('1. Selección Académica', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              '1. Selección Académica',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 16),
             DropdownButtonFormField<StudentResponseModel>(
-              decoration: _inputDecoration('Seleccionar Alumno', Icons.person),
               value: selectedStudent,
-              items: students.map((s) => DropdownMenuItem(value: s, child: Text('${s.firstName} ${s.lastName}'))).toList(),
+              initialValue: selectedStudent,
+              decoration: _inputDecoration('Seleccionar Alumno', Icons.person),
+              items: students
+                  .map((s) => DropdownMenuItem(
+                        value: s,
+                        child: Text('${s.firstName} ${s.lastName}'),
+                      ))
+                  .toList(),
               onChanged: onStudentChanged,
               validator: (val) => val == null ? 'Requerido' : null,
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<CourseResponseModel>(
+              value: selectedCourse,
+              initialValue: selectedCourse,
               decoration: _inputDecoration('Seleccionar Curso', Icons.school),
               isExpanded: true,
-              value: selectedCourse,
-              items: courses.map((c) => DropdownMenuItem(value: c, child: Text(c.displayName))).toList(),
+              items: courses
+                  .map((c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(c.displayName),
+                      ))
+                  .toList(),
               onChanged: onCourseChanged,
               validator: (val) => val == null ? 'Requerido' : null,
             ),
