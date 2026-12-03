@@ -53,11 +53,31 @@ class CourseResponseModel {
     );
   }
 
+  static String formatShift(String shift) {
+    switch (shift.toLowerCase().trim()) {
+      case 'morning':
+      case 'mañana':
+        return 'Mañana';
+      case 'afternoon':
+      case 'tarde':
+        return 'Tarde';
+      case 'evening':
+      case 'night':
+      case 'vespertino':
+      case 'noche':
+        return 'Vespertino';
+      default:
+        return shift;
+    }
+  }
+
+  String get formattedShift => formatShift(shift);
+
   String get displayName {
     final ciclo = cycle == 'superior' ? 'Ciclo Superior' : 'Ciclo Básico';
     final especialidad =
     (speciality != null && speciality!.isNotEmpty) ? ' - $speciality' : '';
-    return '$studyYear° $division° ($shift) | $ciclo$especialidad';
+    return '$studyYear° $division° ($formattedShift) | $ciclo$especialidad';
   }
 
   @override

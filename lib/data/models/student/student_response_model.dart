@@ -25,9 +25,17 @@ class StudentResponseModel {
     this.address,
   });
 
+  static String _parseId(Map<String, dynamic> json) {
+    for (final candidate in [json['id'], json['studentId'], json['student_id']]) {
+      final value = candidate?.toString().trim() ?? '';
+      if (value.isNotEmpty) return value;
+    }
+    return '';
+  }
+
   factory StudentResponseModel.fromJson(Map<String, dynamic> json) {
     return StudentResponseModel(
-      studentId: json['id']?.toString() ?? json['studentId']?.toString() ?? '',
+      studentId: _parseId(json),
       studentDni: json['studentDni']?.toString() ?? '',
       studentCuil: json['studentCuil']?.toString() ?? '',
       lastName: json['lastName']?.toString() ?? '',
@@ -42,6 +50,25 @@ class StudentResponseModel {
       address: json['address']?.toString(),
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! StudentResponseModel || runtimeType != other.runtimeType) {
+      return false;
+    }
+    if (studentId.isNotEmpty && other.studentId.isNotEmpty) {
+      return studentId == other.studentId;
+    }
+    return studentDni == other.studentDni &&
+        firstName == other.firstName &&
+        lastName == other.lastName;
+  }
+
+  @override
+  int get hashCode => studentId.isNotEmpty
+      ? studentId.hashCode
+      : Object.hash(studentDni, firstName, lastName);
 
   /*  REDUNDANTE
   Map<String, dynamic> toJson() {

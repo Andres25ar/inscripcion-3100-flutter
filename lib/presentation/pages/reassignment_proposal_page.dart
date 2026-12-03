@@ -420,7 +420,7 @@ class _ReassignmentProposalPageState extends State<ReassignmentProposalPage> {
       children: [
         _buildInfoRow('Año de Estudio', '${course.studyYear}° Año'),
         _buildInfoRow('División', '${course.division}° División'),
-        _buildInfoRow('Turno', _translateShift(course.shift)),
+        _buildInfoRow('Turno', course.formattedShift),
         _buildInfoRow(
           'Ciclo',
           course.cycle.toLowerCase() == 'superior'
@@ -431,14 +431,6 @@ class _ReassignmentProposalPageState extends State<ReassignmentProposalPage> {
           _buildInfoRow('Especialidad', course.speciality!),
       ],
     );
-  }
-
-  String _translateShift(String shift) {
-    final s = shift.toLowerCase().trim();
-    if (s == 'morning' || s == 'mañana') return 'Mañana';
-    if (s == 'afternoon' || s == 'tarde') return 'Tarde';
-    if (s == 'night' || s == 'vespertino' || s == 'noche') return 'Vespertino';
-    return shift;
   }
 
   Widget _buildInfoRow(String label, String value) {

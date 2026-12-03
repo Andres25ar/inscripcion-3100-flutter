@@ -41,6 +41,8 @@ class _EditInscriptionPageState extends State<EditInscriptionPage> {
 
   InscriptionDetailResponseModel? _detail;
   CourseResponseModel? _selectedCourse;
+  late int _selectedYear;
+  late List<int> _availableYears;
 
   String? _relationship;
   final _institutionController = TextEditingController();
@@ -67,6 +69,9 @@ class _EditInscriptionPageState extends State<EditInscriptionPage> {
   @override
   void initState() {
     super.initState();
+    final currentYear = DateTime.now().year;
+    _selectedYear = currentYear;
+    _availableYears = [currentYear, currentYear + 1, currentYear + 2];
     if (widget.initialDetail != null) {
       _detail = widget.initialDetail;
     }
@@ -90,11 +95,6 @@ class _EditInscriptionPageState extends State<EditInscriptionPage> {
     final courseProv = context.read<CourseProvider>();
     final regProv = context.read<RegistrationProvider>();
 
-    // Carga de cursos si no están ya en memoria
-    if (courseProv.availableCourses.isEmpty) {
-      courseProv.fetchAvailableCourses(auth, 2026);
-    }
-
     if (_detail == null) {
       final fetched = await regProv.fetchRegistrationDetail(token, widget.registrationId);
       if (fetched != null && mounted) {
@@ -103,12 +103,22 @@ class _EditInscriptionPageState extends State<EditInscriptionPage> {
     } else {
       _populate(_detail!);
     }
+
+    if (!mounted) return;
+    final targetYear = _detail?.course.year ?? _selectedYear;
+    if (courseProv.loadedYear != targetYear || courseProv.availableCourses.isEmpty) {
+      await courseProv.fetchAvailableCourses(auth, targetYear);
+    }
   }
 
   void _populate(InscriptionDetailResponseModel detail) {
     if (_dataInitialized) return;
     setState(() {
       _detail = detail;
+      _selectedYear = detail.course.year;
+      if (!_availableYears.contains(detail.course.year)) {
+        _availableYears = [..._availableYears, detail.course.year]..sort();
+      }
       _relationship = detail.relationship;
       _institutionController.text = detail.institutionOfOrigin ?? '';
       _photoAuth = detail.photoAuthorization;
@@ -297,7 +307,9 @@ class _EditInscriptionPageState extends State<EditInscriptionPage> {
           final isObserved = _detail!.status.toUpperCase() == 'OBSERVED';
           final courseItems = courses.isNotEmpty
               ? courses
-              : [_selectedCourse ?? _detail!.course];
+              : (_selectedCourse != null
+                  ? [_selectedCourse!]
+                  : <CourseResponseModel>[]);
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -478,7 +490,34 @@ class _EditInscriptionPageState extends State<EditInscriptionPage> {
               style: TextStyle(fontSize: 13, color: Colors.grey),
             ),
             const SizedBox(height: 14),
+            DropdownButtonFormField<int>(
+              initialValue: _selectedYear,
+              decoration: InputDecoration(
+                labelText: 'Ciclo Lectivo',
+                prefixIcon: const Icon(Icons.calendar_today, color: AppTheme.primaryColor),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              items: _availableYears
+                  .map((y) => DropdownMenuItem<int>(
+                        value: y,
+                        child: Text('Ciclo Lectivo $y'),
+                      ))
+                  .toList(),
+              onChanged: (val) {
+                if (val != null && val != _selectedYear) {
+                  setState(() {
+                    _selectedYear = val;
+                    _selectedCourse = null;
+                  });
+                  final auth = context.read<AuthProvider>();
+                  context.read<CourseProvider>().fetchAvailableCourses(auth, val);
+                }
+              },
+              validator: (val) => val == null ? 'Selecciona un ciclo lectivo' : null,
+            ),
+            const SizedBox(height: 14),
             DropdownButtonFormField<CourseResponseModel>(
+              key: ValueKey(_selectedYear),
               initialValue: _selectedCourse,
               decoration: InputDecoration(
                 labelText: 'Curso a postular',

@@ -92,7 +92,9 @@ class _MyInscriptionsPageState extends State<MyInscriptionsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 8),
-                      Text('Curso: ${reg.course.studyYear}° ${reg.course.division}° ${reg.course.shift}'),
+                      Text(
+                        'Curso: ${reg.course.studyYear}° ${reg.course.division}° ${reg.course.formattedShift} (${reg.course.year})',
+                      ),
                       Text('Fecha: ${DateFormat('dd/MM/yyyy').format(reg.registrationDate)}'),
                     ],
                   ),

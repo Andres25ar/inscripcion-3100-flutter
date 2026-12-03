@@ -289,7 +289,7 @@ class _WelcomeHeaderCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             'Bienvenido/a a la EET N° 3100 "República de la India". '
-            'Desde aquí podés gestionar tus alumnos e inscripciones para el ciclo lectivo 2026.',
+            'Desde aquí podés gestionar tus alumnos e inscripciones para el ciclo lectivo vigente y próximos ciclos.',
             style: TextStyle(
               fontSize: 14,
               height: 1.4,
