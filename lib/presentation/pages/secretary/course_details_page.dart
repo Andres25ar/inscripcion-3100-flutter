@@ -48,7 +48,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                Text('Turno: ${widget.course.shift}'),
+                Text('Turno: ${widget.course.formattedShift}'),
                 Text('Capacidad Máxima: ${widget.course.maxCapacity}'),
                 Text('Lugares Disponibles: ${widget.course.availablePlaces}'),
               ],

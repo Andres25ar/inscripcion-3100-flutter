@@ -10,6 +10,9 @@ class AcademicSelectionSection extends StatelessWidget {
   final CourseResponseModel? selectedCourse;
   final ValueChanged<StudentResponseModel?> onStudentChanged;
   final ValueChanged<CourseResponseModel?> onCourseChanged;
+  final List<int>? availableYears;
+  final int? selectedYear;
+  final ValueChanged<int?>? onYearChanged;
 
   const AcademicSelectionSection({
     super.key,
@@ -19,10 +22,42 @@ class AcademicSelectionSection extends StatelessWidget {
     required this.selectedCourse,
     required this.onStudentChanged,
     required this.onCourseChanged,
+    this.availableYears,
+    this.selectedYear,
+    this.onYearChanged,
   });
 
   @override
   Widget build(BuildContext context) {
+    final uniqueStudents = <StudentResponseModel>[];
+    final seenStudentKeys = <String>{};
+    for (final student in students) {
+      final key = student.studentId.isNotEmpty
+          ? student.studentId
+          : '${student.studentDni}_${student.firstName}_${student.lastName}';
+      if (seenStudentKeys.add(key)) {
+        uniqueStudents.add(student);
+      }
+    }
+
+    final effectiveStudent =
+        (selectedStudent != null && uniqueStudents.contains(selectedStudent))
+            ? uniqueStudents.firstWhere((s) => s == selectedStudent)
+            : null;
+
+    final uniqueCourses = <CourseResponseModel>[];
+    final seenCourseIds = <String>{};
+    for (final course in courses) {
+      if (course.id.isEmpty || seenCourseIds.add(course.id)) {
+        uniqueCourses.add(course);
+      }
+    }
+
+    final effectiveCourse =
+        (selectedCourse != null && uniqueCourses.contains(selectedCourse))
+            ? uniqueCourses.firstWhere((c) => c == selectedCourse)
+            : null;
+
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -37,10 +72,10 @@ class AcademicSelectionSection extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<StudentResponseModel>(
-              value: selectedStudent,
-              initialValue: selectedStudent,
+              key: ValueKey(effectiveStudent?.studentId),
+              initialValue: effectiveStudent,
               decoration: _inputDecoration('Seleccionar Alumno', Icons.person),
-              items: students
+              items: uniqueStudents
                   .map((s) => DropdownMenuItem(
                         value: s,
                         child: Text('${s.firstName} ${s.lastName}'),
@@ -50,12 +85,27 @@ class AcademicSelectionSection extends StatelessWidget {
               validator: (val) => val == null ? 'Requerido' : null,
             ),
             const SizedBox(height: 16),
+            if (availableYears != null && availableYears!.isNotEmpty) ...[
+              DropdownButtonFormField<int>(
+                initialValue: selectedYear,
+                decoration: _inputDecoration('Ciclo Lectivo', Icons.calendar_today),
+                items: availableYears!
+                    .map((y) => DropdownMenuItem<int>(
+                          value: y,
+                          child: Text('Ciclo Lectivo $y'),
+                        ))
+                    .toList(),
+                onChanged: onYearChanged,
+                validator: (val) => val == null ? 'Requerido' : null,
+              ),
+              const SizedBox(height: 16),
+            ],
             DropdownButtonFormField<CourseResponseModel>(
-              value: selectedCourse,
-              initialValue: selectedCourse,
+              key: ValueKey('${selectedYear}_${effectiveCourse?.id}'),
+              initialValue: effectiveCourse,
               decoration: _inputDecoration('Seleccionar Curso', Icons.school),
               isExpanded: true,
-              items: courses
+              items: uniqueCourses
                   .map((c) => DropdownMenuItem(
                         value: c,
                         child: Text(c.displayName),

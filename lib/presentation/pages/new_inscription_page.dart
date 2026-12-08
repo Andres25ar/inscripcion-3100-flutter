@@ -29,6 +29,8 @@ class _NewInscriptionPageState extends State<NewInscriptionPage> {
 
   StudentResponseModel? _selectedStudent;
   CourseResponseModel? _selectedCourse;
+  late int _selectedYear;
+  late List<int> _availableYears;
 
   String? _relationship;
   final _phoneController = TextEditingController();
@@ -48,9 +50,12 @@ class _NewInscriptionPageState extends State<NewInscriptionPage> {
   @override
   void initState() {
     super.initState();
+    final currentYear = DateTime.now().year;
+    _selectedYear = currentYear;
+    _availableYears = [currentYear, currentYear + 1, currentYear + 2];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final auth = context.read<AuthProvider>();
-      context.read<CourseProvider>().fetchAvailableCourses(auth, 2026);
+      context.read<CourseProvider>().fetchAvailableCourses(auth, _selectedYear);
       context.read<StudentProvider>().fetchMyStudents(auth);
     });
   }
@@ -152,8 +157,16 @@ class _NewInscriptionPageState extends State<NewInscriptionPage> {
     if (!mounted) return;
 
     if (success) {
+      setState(() {
+        _selectedStudent = null;
+        _selectedCourse = null;
+      });
       ToastService.success('¡Inscripción enviada exitosamente!');
-      Navigator.pop(context);
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      } else {
+        Navigator.pushReplacementNamed(context, AppRoutes.myInscriptions);
+      }
     } else {
       final fieldErrors = regProvider.fieldErrors;
       if (fieldErrors.containsKey('occupation') ||
@@ -202,11 +215,11 @@ class _NewInscriptionPageState extends State<NewInscriptionPage> {
                         ),
                       )
                     else if (courseProv.availableCourses.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 12),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: Text(
-                          'No hay cursos disponibles cargados para el ciclo lectivo 2026.',
-                          style: TextStyle(color: Colors.orange),
+                          'No hay cursos disponibles cargados para el ciclo lectivo $_selectedYear.',
+                          style: const TextStyle(color: Colors.orange),
                         ),
                       ),
                     AcademicSelectionSection(
@@ -214,6 +227,19 @@ class _NewInscriptionPageState extends State<NewInscriptionPage> {
                       courses: courseProv.availableCourses,
                       selectedStudent: _selectedStudent,
                       selectedCourse: _selectedCourse,
+                      availableYears: _availableYears,
+                      selectedYear: _selectedYear,
+                      onYearChanged: (val) {
+                        if (val != null && val != _selectedYear) {
+                          setState(() {
+                            _selectedYear = val;
+                            _selectedCourse = null;
+                          });
+                          context
+                              .read<CourseProvider>()
+                              .fetchAvailableCourses(auth, val);
+                        }
+                      },
                       onStudentChanged: (val) =>
                           setState(() => _selectedStudent = val),
                       onCourseChanged: (val) =>

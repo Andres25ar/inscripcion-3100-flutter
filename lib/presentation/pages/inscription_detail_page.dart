@@ -98,20 +98,6 @@ class _InscriptionDetailPageState extends State<InscriptionDetailPage> {
     }
   }
 
-  String _formatShift(String shift) {
-    switch (shift.toLowerCase().trim()) {
-      case 'morning':
-        return 'Mañana';
-      case 'afternoon':
-        return 'Tarde';
-      case 'evening':
-      case 'night':
-        return 'Vespertino / Noche';
-      default:
-        return shift;
-    }
-  }
-
   String _formatSpeciality(String? speciality) {
     if (speciality == null || speciality.trim().isEmpty) return 'Ciclo Básico / General';
     switch (speciality.toLowerCase().trim()) {
@@ -636,7 +622,7 @@ class _InscriptionDetailPageState extends State<InscriptionDetailPage> {
         _buildInfoRow('Año de estudio', '${course.studyYear}°'),
         _buildInfoRow('División', '${course.division}°'),
         _buildInfoRow('Ciclo', _formatCycle(course.cycle)),
-        _buildInfoRow('Turno', _formatShift(course.shift)),
+        _buildInfoRow('Turno', course.formattedShift),
         _buildInfoRow('Especialidad', _formatSpeciality(course.speciality)),
       ],
     );
