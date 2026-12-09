@@ -4,6 +4,11 @@ import '../models/inscription/inscription_detail_response_model.dart';
 import '../models/inscription/inscription_request_model.dart';
 import '../models/inscription/inscription_response_model.dart';
 import '../models/inscription/update_inscription_request_model.dart';
+///agregado el 8/12/2026
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:http/http.dart' as http;
+import '../../core/api/api_exception.dart';
 
 class RegistrationService {
   /// Envía una solicitud de inscripción. Usa multipart si hay certificados.
@@ -84,6 +89,47 @@ class RegistrationService {
     final response = await apiClient.put(endpoint, {'accepted': accept});
 
     return (response['data'] as Map<String, dynamic>?) ?? {};
+  }
+
+  /// 8/12/2026 Descarga los bytes del comprobante PDF (GET /api/registrations/me/{id}/receipt).
+  Future<Uint8List> downloadReceiptPdf(String token, String id) async {
+    final base = ApiConfig.host.endsWith('/')
+        ? ApiConfig.host.substring(0, ApiConfig.host.length - 1)
+        : ApiConfig.host;
+    final uri = Uri.parse('$base/registrations/me/$id/receipt');
+
+    final response = await http.get(
+      uri,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/pdf',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      return response.bodyBytes;
+    }
+
+    String errorMessage = 'No se pudo descargar el comprobante (${response.statusCode}).';
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic> && decoded['message'] is String) {
+        errorMessage = decoded['message'] as String;
+      }
+    } catch (_) {}
+
+    throw ApiException(message: errorMessage, statusCode: response.statusCode);
+  }
+
+  /// Envía el comprobante al correo del tutor (POST /api/registrations/me/{id}/receipt/send).
+  Future<String> sendReceiptByEmail(String token, String id) async {
+    final apiClient = ApiClient(baseUrl: ApiConfig.host, token: token);
+    final response = await apiClient.post('/registrations/me/$id/receipt/send', {});
+
+    if (response['message'] is String && (response['message'] as String).isNotEmpty) {
+      return response['message'] as String;
+    }
+    return 'Comprobante enviado al correo electrónico.';
   }
 }
 

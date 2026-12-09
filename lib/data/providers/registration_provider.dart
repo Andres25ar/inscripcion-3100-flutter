@@ -6,6 +6,8 @@ import '../models/inscription/inscription_request_model.dart';
 import '../models/inscription/inscription_response_model.dart';
 import '../models/inscription/update_inscription_request_model.dart';
 import '../services/registration_service.dart';
+///8/12
+import 'dart:typed_data';
 
 class RegistrationProvider extends ChangeNotifier {
   final RegistrationService _service = RegistrationService();
@@ -149,6 +151,59 @@ class RegistrationProvider extends ChangeNotifier {
       return false;
     } finally {
       isUpdating = false;
+      notifyListeners();
+    }
+  }
+  ///8/12
+  bool isDownloadingReceipt = false;
+  bool isSendingReceipt = false;
+  String? receiptErrorMessage;
+  int? receiptErrorStatusCode;
+
+  Future<Uint8List?> downloadReceipt({
+    required String token,
+    required String registrationId,
+  }) async {
+    isDownloadingReceipt = true;
+    receiptErrorMessage = null;
+    receiptErrorStatusCode = null;
+    notifyListeners();
+
+    try {
+      return await _service.downloadReceiptPdf(token, registrationId);
+    } on ApiException catch (e) {
+      receiptErrorMessage = e.message;
+      receiptErrorStatusCode = e.statusCode;
+      return null;
+    } catch (e) {
+      receiptErrorMessage = 'Error de conexión al descargar el comprobante.';
+      return null;
+    } finally {
+      isDownloadingReceipt = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> sendReceiptEmail({
+    required String token,
+    required String registrationId,
+  }) async {
+    isSendingReceipt = true;
+    receiptErrorMessage = null;
+    receiptErrorStatusCode = null;
+    notifyListeners();
+
+    try {
+      return await _service.sendReceiptByEmail(token, registrationId);
+    } on ApiException catch (e) {
+      receiptErrorMessage = e.message;
+      receiptErrorStatusCode = e.statusCode;
+      return null;
+    } catch (e) {
+      receiptErrorMessage = 'No se pudo enviar el comprobante por correo.';
+      return null;
+    } finally {
+      isSendingReceipt = false;
       notifyListeners();
     }
   }
