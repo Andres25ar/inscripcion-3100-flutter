@@ -12,6 +12,13 @@ import '../widget/custom_button.dart';
 import 'edit_inscription_page.dart';
 import 'reassignment_proposal_page.dart';
 
+/// 8/12/2026
+import 'dart:io';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+
+
+
 class InscriptionDetailPage extends StatefulWidget {
   final String registrationId;
   final InscriptionDetailResponseModel? initialDetail;
@@ -112,7 +119,78 @@ class _InscriptionDetailPageState extends State<InscriptionDetailPage> {
       default:
         return speciality;
     }
+
+
+
   }
+
+
+  Future<void> _handleDownloadReceipt(String registrationId) async {
+    final token = context.read<AuthProvider>().token;
+    if (token == null) {
+      ToastService.error('Sesión no válida. Volvé a iniciar sesión.');
+      return;
+    }
+
+    final provider = context.read<RegistrationProvider>();
+    final bytes = await provider.downloadReceipt(
+      token: token,
+      registrationId: registrationId,
+    );
+
+    if (!mounted) return;
+
+    if (bytes == null) {
+      ToastService.error(
+        provider.receiptErrorMessage ?? 'No se pudo descargar el comprobante.',
+      );
+      return;
+    }
+
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/comprobante-inscripcion-$registrationId.pdf');
+      await file.writeAsBytes(bytes, flush: true);
+
+      final result = await OpenFilex.open(file.path);
+      if (result.type != ResultType.done && mounted) {
+        ToastService.info('Comprobante guardado en: ${file.path}');
+      }
+    } catch (_) {
+      if (mounted) {
+        ToastService.error(
+          'El PDF se descargó, pero no se pudo abrir en este dispositivo.',
+        );
+      }
+    }
+  }
+   /// 8/12
+  Future<void> _handleSendReceiptEmail(String registrationId) async {
+    final token = context.read<AuthProvider>().token;
+    if (token == null) {
+      ToastService.error('Sesión no válida. Volvé a iniciar sesión.');
+      return;
+    }
+
+    final provider = context.read<RegistrationProvider>();
+    final message = await provider.sendReceiptEmail(
+      token: token,
+      registrationId: registrationId,
+    );
+
+    if (!mounted) return;
+
+    if (message != null) {
+      ToastService.success(message);
+    } else {
+      ToastService.error(
+        provider.receiptErrorMessage ??
+            'No se pudo enviar el comprobante por correo.',
+      );
+    }
+  }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -443,27 +521,89 @@ class _InscriptionDetailPageState extends State<InscriptionDetailPage> {
           ),
         ),
         const SizedBox(height: 20),
-        SizedBox(
-          height: 50,
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryColor,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: () {
-              ToastService.info(
-                'La descarga del comprobante estará disponible próximamente',
-              );
-            },
-            icon: const Icon(Icons.download_rounded),
-            label: const Text(
-              'Descargar comprobante',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-          ),
+        Consumer<RegistrationProvider>(
+          builder: (context, regProvider, _) {
+            final isBusy =
+                regProvider.isDownloadingReceipt || regProvider.isSendingReceipt;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: isBusy
+                        ? null
+                        : () => _handleDownloadReceipt(detail.id),
+                    icon: regProvider.isDownloadingReceipt
+                        ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                        : const Icon(Icons.download_rounded),
+                    label: Text(
+                      regProvider.isDownloadingReceipt
+                          ? 'Descargando comprobante...'
+                          : 'Descargar comprobante',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+               /* const SizedBox(height: 12),
+                SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.primaryColor,
+                      side: const BorderSide(
+                        color: AppTheme.primaryColor,
+                        width: 1.4,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: isBusy
+                        ? null
+                        : () => _handleSendReceiptEmail(detail.id),
+                    icon: regProvider.isSendingReceipt
+                        ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppTheme.primaryColor,
+                      ),
+                    )
+                        : const Icon(Icons.email_outlined),
+                    label: Text(
+                      regProvider.isSendingReceipt
+                          ? 'Enviando correo...'
+                          : 'Enviar por correo electrónico',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),*/
+              ],
+            );
+          },
         ),
       ];
     }
