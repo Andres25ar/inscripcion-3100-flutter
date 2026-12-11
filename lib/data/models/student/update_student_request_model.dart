@@ -16,18 +16,21 @@ class UpdateStudentRequestModel {
     required this.birthdate,
     required this.gender,
     this.birthplace,
-    this.address
+    this.address,
   });
 
-
   Map<String, dynamic> toJson() {
+    final year = birthdate.year.toString().padLeft(4, '0');
+    final month = birthdate.month.toString().padLeft(2, '0');
+    final day = birthdate.day.toString().padLeft(2, '0');
+
     return {
       'firstName': firstName,
       'lastName': lastName,
       'studentEmail': studentEmail,
       'studentPhone': studentPhone,
-      'birthdate': birthdate.toIso8601String(),
-      'gender' : gender,
+      'birthdate': '$year-$month-$day',
+      'gender': gender,
       'birthplace': birthplace,
       'address': address,
     };

@@ -31,6 +31,30 @@ class _RegisterPageState extends State<RegisterPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+
+  bool _hasMinLength = false;
+  bool _hasUppercase = false;
+  bool _hasLowercase = false;
+  bool _hasSpecialChar = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _passwordController.addListener(_validatePasswordRules);
+  }
+
+  void _validatePasswordRules() {
+    final text = _passwordController.text;
+    setState(() {
+      _hasMinLength = text.length >= 8;
+      _hasUppercase = text.contains(RegExp(r'[A-Z]'));
+      _hasLowercase = text.contains(RegExp(r'[a-z]'));
+      _hasSpecialChar = text.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=/\\[\]~`]'));
+    });
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -208,24 +232,50 @@ class _RegisterPageState extends State<RegisterPage> {
                     validator: Validators.telefono,
                     errorText: _firstError(fieldErrors, 'user_phone'),
                   ),
+
                   const SizedBox(height: 20),
                   CustomTextField(
                     controller: _passwordController,
                     label: 'Contraseña',
                     icon: Icons.lock,
-                    obscureText: true,
+                    obscureText: _obscurePassword,
                     validator: Validators.password,
                     errorText: _firstError(fieldErrors, 'password'),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                        color: AppTheme.primaryColor,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
                   ),
+                  _buildPasswordRequirements(),
                   const SizedBox(height: 20),
                   CustomTextField(
                     controller: _confirmPasswordController,
                     label: 'Confirmar contraseña',
                     icon: Icons.lock,
-                    obscureText: true,
+                    obscureText: _obscureConfirmPassword,
                     validator: (value) => Validators.confirmPassword(
                       _passwordController.text,
                       value,
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureConfirmPassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        color: AppTheme.primaryColor,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscureConfirmPassword = !_obscureConfirmPassword;
+                        });
+                      },
                     ),
                   ),
                   const SizedBox(height: 30),
@@ -255,5 +305,45 @@ class _RegisterPageState extends State<RegisterPage> {
     final list = errors[field];
     if (list == null || list.isEmpty) return null;
     return list.first;
+  }
+
+  Widget _buildPasswordRequirements() {
+    Widget buildItem(String label, bool met) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(
+          children: [
+            Icon(
+              met ? Icons.check_circle : Icons.radio_button_unchecked,
+              size: 16,
+              color: met ? Colors.green : Colors.grey,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: met ? Colors.green.shade700 : Colors.grey.shade700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, left: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          buildItem('Mínimo 8 caracteres', _hasMinLength),
+          buildItem('Al menos una letra mayúscula', _hasUppercase),
+          buildItem('Al menos una letra minúscula', _hasLowercase),
+          buildItem('Al menos un carácter especial (!@#\$%&*)', _hasSpecialChar),
+        ],
+      ),
+    );
   }
 }

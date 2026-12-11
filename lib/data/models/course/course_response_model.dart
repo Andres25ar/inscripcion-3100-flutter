@@ -71,12 +71,36 @@ class CourseResponseModel {
     }
   }
 
+  static String formatSpeciality(String? speciality) {
+    if (speciality == null || speciality.trim().isEmpty) return '';
+    switch (speciality.toLowerCase().trim()) {
+      case 'basic':
+      case 'basico':
+      case 'básico':
+        return '';
+      case 'informatics':
+      case 'informatica':
+      case 'informática':
+        return 'Informática';
+      case 'electronics':
+      case 'electronica':
+      case 'electrónica':
+        return 'Electrónica';
+      default:
+        return speciality;
+    }
+  }
+
   String get formattedShift => formatShift(shift);
 
+  String get formattedSpeciality => formatSpeciality(speciality);
+
   String get displayName {
-    final ciclo = cycle == 'superior' ? 'Ciclo Superior' : 'Ciclo Básico';
+    final ciclo = cycle.toLowerCase().trim() == 'superior'
+        ? 'Ciclo Superior'
+        : 'Ciclo Básico';
     final especialidad =
-    (speciality != null && speciality!.isNotEmpty) ? ' - $speciality' : '';
+    formattedSpeciality.isNotEmpty ? ' - $formattedSpeciality' : '';
     return '$studyYear° $division° ($formattedShift) | $ciclo$especialidad';
   }
 
